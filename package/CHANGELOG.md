@@ -1,5 +1,17 @@
 # KSP Optimizer changelog
 
+## 0.5.0
+
+- Distant objects: unloaded asteroids, unknown objects and debris far from your craft update 1 physics step in 10
+  (adjustable), staggered, and at least every 10 s of game time. Measured cost with ~600 such objects: ~8 ms per
+  frame. Never your craft, your target, or the map's focus.
+- Part cache backup: a copy of `PartDatabase.cfg` is kept after each load and restored if the file is missing.
+- Load timing (on by default): per-mod add-on start-up, per-part and per-module-type loading times in
+  `PluginData/LoadTiming.txt`.
+- Render census (debug): what the cameras draw by mod, the lights, the cameras' command buffers, and which mods
+  change quality settings. The pixel light count is logged at start-up and whenever it changes.
+- Scene summaries include the vessel count and how many distant objects are throttled.
+
 ## 0.4.0
 
 - Removed the Unity profiler capture (the Unity Editor couldn't load its files; deep timing replaces it).

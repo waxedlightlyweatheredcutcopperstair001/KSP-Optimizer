@@ -6,11 +6,14 @@ items were dropped): `../Performance Findings.md` next to this repository.
 
 | Path | What |
 |---|---|
-| `src/Core/` | Pure logic, unit-tested: `FrameStats` (rolling and per-scene frame statistics), `RateGate` (delta-V cap decision), `HeapPlan`, `DeepReport` (deep-timing report), `TextureMath`/`TextureReport` (texture memory and the audit report) |
+| `src/Core/` | Pure logic, unit-tested: `FrameStats` (rolling and per-scene frame statistics), `RateGate` (delta-V cap decision), `HeapPlan`, `DeepReport` (deep-timing report), `Phase2` (throttle rules, load and render reports), `TextureMath`/`TextureReport` (texture memory and the audit report) |
 | `src/Ksp/Optimizer.cs` | The add-on: start-up at the first main menu, toolbar button, once-a-second work, per-scene summary |
 | `src/Ksp/FrameTimer.cs` | Begin/end markers inserted round Unity player-loop systems (`PlayerLoop.SetPlayerLoop`); removes only its own |
 | `src/Ksp/Fixes.cs` | `Portraits` (Kerbal.updIntervalYield), `DeltaVCap` (Harmony prefix on VesselDeltaV.CheckDirtyAndRun), `CollisionReuse`, `HeapReserve` |
 | `src/Ksp/DeepTiming.cs` | Built-in profiler: Harmony prefix + finalizer (own ID `KSPOptimizer.DeepTiming`, all removed after) on live MonoBehaviours' Update/FixedUpdate/LateUpdate/OnGUI and PartModules' OnUpdate/OnFixedUpdate, exclusive time via a call stack, cameras via `Camera.onPreCull`/`onPostRender`; report from `Core/DeepReport` |
+| `src/Ksp/DistantThrottle.cs` | Harmony prefixes on `VesselPrecalculate.FixedUpdate` and `Vessel.Update`: unloaded SpaceObject/Debris/Unknown vessels beyond 4x load range (min 500 km) run 1 call in N, staggered, always after 10 s game time; rules in `Core/Phase2.cs` `ThrottleRule` |
+| `src/Ksp/LoadTiming.cs` | `PartDatabaseGuard` (back up/restore `PartDatabase.cfg`) and `LoadTiming` (own Harmony ID; `AddonLoader.StartAddon`, `PartLoader.ParsePart`/`CreatePartIcon`, `Part.AddModule`, `PartModule.Load`; started in `Optimizer.Awake` at Instantly, removed at the main menu) |
+| `src/Ksp/RenderCensus.cs` | Visible renderers by mod, cameras, lights, and an IL scan for `QualitySettings` setters |
 | `src/Ksp/Diagnostics.cs` | `TextureAuditor` and the diagnostics line |
 | `src/Ksp/MainWindow.cs`, `Style.cs`, `Settings.cs`, `HarmonyBridge.cs`, `Log.cs` | Window (shared dark/orange theme), settings, Harmony by reflection, `[KSPO]` log tag |
 | `tests/` | Console tests for `src/Core` |

@@ -158,6 +158,20 @@ namespace KSPOptimizer
             GUILayout.EndHorizontal();
             Hint("Free room kept in the managed heap so garbage collection runs less often. " + HeapReserve.Result);
 
+            Toggle("Distant objects", ref s.DistantThrottle, () =>
+            {
+                int v = Mathf.RoundToInt(GUILayout.HorizontalSlider(s.DistantEvery, 2, 30, GUILayout.Width(120)));
+                if (v != s.DistantEvery) { s.DistantEvery = v; s.Save(); }
+                GUILayout.Label("1 in " + s.DistantEvery, Style.Small, GUILayout.Width(60));
+            });
+            Hint(!DistantThrottle.Installed
+                ? "Needs Harmony (HarmonyKSP): not active."
+                : string.Format(C, "Unloaded asteroids, unknown objects and debris far from your craft update 1 step in {0} (stock: every step). Now: {1} of {2} vessels throttled, {3:0} updates skipped/s.",
+                    s.DistantEvery, DistantThrottle.Throttled, DistantThrottle.Tracked, Optimizer.DistantSkippedPerSecond));
+
+            Toggle("Part cache backup", ref s.PartCacheGuard, null);
+            Hint("Keeps a copy of KSP's drag-cube cache (PartDatabase.cfg) and puts it back if it goes missing, saving ~45 s of loading. " + PartDatabaseGuard.Result);
+
             bool reuse = s.ReuseCollisions;
             Toggle("Reuse collisions", ref s.ReuseCollisions, null);
             if (reuse != s.ReuseCollisions) CollisionReuse.Apply();
@@ -224,6 +238,18 @@ namespace KSPOptimizer
             GUILayout.EndHorizontal();
             Hint("Times every running script and camera for 10 s and writes a text report. The game pauses a few " +
                  "seconds when it starts and ends. " + (DeepTiming.Status.Length > 0 ? DeepTiming.Status : "Reports go to GameData/KSPOptimizer/PluginData/Profiles."));
+
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Render census", GUILayout.Width(LabelW));
+            if (GUILayout.Button("Write report", GUILayout.Width(100))) RenderCensus.Run();
+            GUILayout.FlexibleSpace();
+            GUILayout.EndHorizontal();
+            Hint("What the cameras draw now, by mod: renderers, materials, shadow casters, lights, and which mods change quality settings. " +
+                 "Takes a few seconds. " + RenderCensus.Status);
+
+            Toggle("Load timing", ref Settings.Current.LoadTiming, null);
+            Hint("Times each mod's start-up, parts and part modules while KSP loads (from the next launch); report: PluginData/LoadTiming.txt. " +
+                 LoadTiming.Summary);
         }
 
         static void Hint(string text) => GUILayout.Label(text, Style.Hint, GUILayout.Width(HintW));

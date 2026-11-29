@@ -61,6 +61,20 @@ namespace KSPOptimizer
     {
         public static bool KspcfPresent, HarmonyPresent;
 
+        /// <summary>QualitySettings.pixelLightCount at start-up and each change since (polled), to see who raises it.</summary>
+        public static string PixelLightHistory = "";
+        static int lastPixelLights = -1;
+
+        public static void WatchPixelLights(string when)
+        {
+            int v = QualitySettings.pixelLightCount;
+            if (v == lastPixelLights) return;
+            string entry = $"{when} {v}";
+            PixelLightHistory = PixelLightHistory.Length == 0 ? entry : PixelLightHistory + " -> " + entry;
+            if (lastPixelLights >= 0) Log.Info($"Pixel light count changed {lastPixelLights} -> {v} ({when}).");
+            lastPixelLights = v;
+        }
+
         public static void LogOnce()
         {
             try

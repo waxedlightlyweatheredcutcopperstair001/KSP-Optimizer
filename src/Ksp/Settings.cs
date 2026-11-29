@@ -15,6 +15,10 @@ namespace KSPOptimizer
         public float DeltaVInterval = 1;        // seconds
         public int HeapHeadroomMb = 1024;       // free room left in the managed heap at the main menu (0 = off)
         public bool ReuseCollisions;            // Physics.reuseCollisionCallbacks (off by default: the user's choice)
+        public bool DistantThrottle = true;     // unloaded space objects/debris far away update every Nth step
+        public int DistantEvery = 10;           // 10 = 5 updates a second at 50 physics steps a second
+        public bool PartCacheGuard = true;      // back up PartDatabase.cfg, restore it if missing
+        public bool LoadTiming = true;          // time add-ons, parts and modules during loading
         public Vector2 WindowPos = new Vector2(-1, -1);
 
         // A property, not a static field: KSPUtil.ApplicationRootPath reads Application.dataPath, which a development
@@ -40,6 +44,10 @@ namespace KSPOptimizer
                 s.DeltaVInterval = (float)Num(n, "deltaVInterval", s.DeltaVInterval, 0.25, 10);
                 s.HeapHeadroomMb = (int)Num(n, "heapHeadroomMb", s.HeapHeadroomMb, 0, Core.HeapPlan.MaxMegabytes);
                 s.ReuseCollisions = Bool(n, "reuseCollisions", s.ReuseCollisions);
+                s.DistantThrottle = Bool(n, "distantThrottle", s.DistantThrottle);
+                s.DistantEvery = (int)Num(n, "distantEvery", s.DistantEvery, 2, 50);
+                s.PartCacheGuard = Bool(n, "partCacheGuard", s.PartCacheGuard);
+                s.LoadTiming = Bool(n, "loadTiming", s.LoadTiming);
                 s.WindowPos = new Vector2((float)Num(n, "windowX", -1, -1, 100000), (float)Num(n, "windowY", -1, -1, 100000));
             }
             catch (Exception e) { Log.Warn("Couldn't read settings (" + e.Message + "): using defaults."); }
@@ -58,6 +66,10 @@ namespace KSPOptimizer
                 n.AddValue("deltaVInterval", F(DeltaVInterval));
                 n.AddValue("heapHeadroomMb", HeapHeadroomMb);
                 n.AddValue("reuseCollisions", ReuseCollisions);
+                n.AddValue("distantThrottle", DistantThrottle);
+                n.AddValue("distantEvery", DistantEvery);
+                n.AddValue("partCacheGuard", PartCacheGuard);
+                n.AddValue("loadTiming", LoadTiming);
                 n.AddValue("windowX", F(WindowPos.x));
                 n.AddValue("windowY", F(WindowPos.y));
                 var root = new ConfigNode();
@@ -71,7 +83,8 @@ namespace KSPOptimizer
         public override string ToString() =>
             $"frame timer {On(FrameTimer)}, portraits {(PortraitThrottle ? F(PortraitHz) + "/s" : "stock")}, " +
             $"delta-V cap {(DeltaVCap ? F(DeltaVInterval) + " s" : "off")}, heap headroom {HeapHeadroomMb} MB, " +
-            $"reuse collisions {On(ReuseCollisions)}";
+            $"reuse collisions {On(ReuseCollisions)}, distant objects {(DistantThrottle ? "every " + DistantEvery : "off")}, " +
+            $"part cache guard {On(PartCacheGuard)}, load timing {On(LoadTiming)}";
 
         static string On(bool b) => b ? "on" : "off";
         static string F(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);

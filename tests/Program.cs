@@ -150,6 +150,48 @@ static class Program
         Check(DeepReport.Build("h", 0, 0, 0, null, new List<SampleRow>(), new List<CameraRow>(), 0, 0).Contains("0 frames"), "empty session");
     }
 
+    static void Phase2Tests()
+    {
+        // Throttle: 1 in N, staggered, game-time cap, never on bad input.
+        int runs = 0;
+        for (long c = 0; c < 100; c++) if (ThrottleRule.Run(c, 10, 0.1)) runs++;
+        Check(runs == 10, "1 in 10 steps run");
+        Check(ThrottleRule.Run(7, 10, 10) && ThrottleRule.Run(7, 10, 1e9) && !ThrottleRule.Run(7, 10, 9.9), "10 s of game time since the last run: always run (high warp is stock)");
+        Check(ThrottleRule.Run(3, 1, 0) && ThrottleRule.Run(3, 0, 0), "every <= 1: always run");
+        Check(ThrottleRule.Run(3, 10, double.PositiveInfinity) && ThrottleRule.Run(3, 10, double.NaN) && ThrottleRule.Run(3, 10, -5), "first run, NaN, clock went back: run");
+        Check(!ThrottleRule.Run(3, 10, 0.5), "otherwise skipped");
+        var starts = new HashSet<long>();
+        for (uint id = 1000; id < 1010; id++) starts.Add(ThrottleRule.Stagger(id, 10));
+        Check(starts.Count == 10 && ThrottleRule.Stagger(5, 1) == 0, "consecutive ids start on different steps");
+        Check(ThrottleRule.ThrottledType("SpaceObject") && ThrottleRule.ThrottledType("Debris") && ThrottleRule.ThrottledType("Unknown"), "throttled types");
+        Check(!ThrottleRule.ThrottledType("Ship") && !ThrottleRule.ThrottledType("Station") && !ThrottleRule.ThrottledType("EVA") && !ThrottleRule.ThrottledType("Flag"), "craft, kerbals, flags never");
+        Check(ThrottleRule.SafeDistance(2500) == 500e3 && ThrottleRule.SafeDistance(250e3) == 1e6 && ThrottleRule.SafeDistance(double.NaN) == 500e3, "safe distance: 4x load range, at least 500 km");
+
+        // Load report.
+        var rows = new List<LoadRow>
+        {
+            new LoadRow { Kind = "Part", Mod = "Squad", Name = "Squad/Parts/a", Calls = 1, InclusiveMs = 300, ExclusiveMs = 100 },
+            new LoadRow { Kind = "Module load", Mod = "Losket", Name = "ModuleLosketBurn", Calls = 2000, InclusiveMs = 9000, ExclusiveMs = 9000 },
+            new LoadRow { Kind = "Module add", Mod = "Losket", Name = "ModuleLosketBurn", Calls = 2000, InclusiveMs = 1000, ExclusiveMs = 1000 },
+            new LoadRow { Kind = "Add-on", Mod = "Kopernicus", Name = "Kopernicus.Injector [Instantly]", Calls = 1, InclusiveMs = 4000, ExclusiveMs = 4000 },
+            new LoadRow { Kind = "Part icon", Mod = "KSP (stock)", Name = "part icons", Calls = 2500, InclusiveMs = 8000, ExclusiveMs = 8000 },
+            new LoadRow { Kind = "Part", Mod = "Tiny", Name = "Tiny/x", Calls = 1, InclusiveMs = 10, ExclusiveMs = 10 },
+        };
+        string lr = LoadReport.Build("hdr", rows);
+        int byMod = lr.IndexOf("By mod", StringComparison.Ordinal);
+        Check(lr.StartsWith("hdr") && byMod > 0, "load report header");
+        Check(lr.IndexOf("Losket", byMod, StringComparison.Ordinal) < lr.IndexOf("Kopernicus", byMod, StringComparison.Ordinal), "mods ordered by total (Losket 10 s before Kopernicus 4 s)");
+        Check(lr.Contains("    10.0      0.0      0.0     10.0"), "module time counted in the Modules column");
+        Check(!lr.Substring(byMod, lr.IndexOf("Slowest part-module", StringComparison.Ordinal) - byMod).Contains("Tiny"), "mods under 50 ms left out of the mod table");
+        Check(lr.Contains("ModuleLosketBurn (module load)") && lr.Contains("4.50"), "module types with ms per call");
+
+        // Render report.
+        var cr = new CensusRow { Group = "Parts: Squad", Renderers = 100, MaterialSlots = 150, ShadowCasters = 80, Vertices = 1000 };
+        Check(RenderReport.DrawEstimate(cr, 4) == 150 + 320 && RenderReport.DrawEstimate(cr, 0) == 150, "draw estimate: materials + shadow casters x cascades");
+        string rr = RenderReport.Groups(new List<CensusRow> { cr, new CensusRow { Group = "Object: Kerbin", Renderers = 10, MaterialSlots = 10 } }, 4);
+        Check(rr.IndexOf("Parts: Squad", StringComparison.Ordinal) < rr.IndexOf("Object: Kerbin", StringComparison.Ordinal) && rr.Contains("TOTAL") && rr.Contains("480"), "groups by draws, with a total");
+    }
+
     static int Main()
     {
         FrameStatsTests();
@@ -158,6 +200,7 @@ static class Program
         TextureMathTests();
         TextureReportTests();
         DeepReportTests();
+        Phase2Tests();
         Console.WriteLine($"{passed} passed, {failed} failed");
         return failed == 0 ? 0 : 1;
     }

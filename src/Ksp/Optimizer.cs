@@ -35,6 +35,8 @@ namespace KSPOptimizer
         int gcLast = -1, gcSceneStart;
         float gcLastTime, sceneStart;
         int dvRuns, dvHeld;
+        long distantSkipped;
+        internal static double DistantSkippedPerSecond;
 
         void Awake()
         {
@@ -43,6 +45,10 @@ namespace KSPOptimizer
             DontDestroyOnLoad(gameObject);
             window = new MainWindow();
             Log.Info($"KSP Optimizer {Version}. Settings: {Settings.Current}.");
+            // Loading-time work has to start here, before parts are compiled.
+            Diagnostics.WatchPixelLights("start-up");
+            if (Settings.Current.PartCacheGuard) Step("part cache check", PartDatabaseGuard.RestoreIfMissing);
+            Step("load timing", LoadTiming.Start);
             GameEvents.onLevelWasLoadedGUIReady.Add(OnSceneReady);
             GameEvents.onGameSceneLoadRequested.Add(OnSceneLeaving);
             GameEvents.onGUIApplicationLauncherReady.Add(AddButton);
@@ -63,6 +69,7 @@ namespace KSPOptimizer
         void OnSceneReady(GameScenes scene)
         {
             if (scene == GameScenes.MAINMENU) StartUp();
+            Diagnostics.WatchPixelLights(scene.ToString());
             // The summary covers the scene from when it's ready, not the load before it.
             FrameTimer.Stats.ResetScene();
             gcSceneStart = GC.CollectionCount(0);
@@ -73,9 +80,12 @@ namespace KSPOptimizer
         {
             if (started) return;
             started = true;
+            Step("load timing report", LoadTiming.Finish);
+            if (Settings.Current.PartCacheGuard) Step("part cache backup", PartDatabaseGuard.BackUp);
             Step("diagnostics", Diagnostics.LogOnce);
             if (Settings.Current.FrameTimer) Step("frame timer", FrameTimer.Install);
             Step("delta-V cap", DeltaVCap.Install);
+            Step("distant objects", DistantThrottle.Install);
             Step("collision reuse", CollisionReuse.Apply);
             Step("heap headroom", HeapReserve.Apply);
             Step("texture audit", TextureAuditor.Run);
@@ -89,10 +99,11 @@ namespace KSPOptimizer
             catch (Exception e) { Log.Error($"Start-up step '{what}' failed: {e}"); }
         }
 
-                void OnSceneLeaving(GameScenes next)
+        void OnSceneLeaving(GameScenes next)
         {
             Unlock();
             DeepTiming.EndNow();
+            DistantThrottle.Clear();
             if (!started || !FrameTimer.Installed) return;
             var st = FrameTimer.Stats;
             float secs = Time.realtimeSinceStartup - sceneStart;
@@ -100,8 +111,9 @@ namespace KSPOptimizer
             var parts = string.Join(", ", Enumerable.Range(0, FrameStats.Phases)
                 .Select(i => $"{Short[i]} {st.SceneAveragePhaseMs((Phase)i).ToString("0.0", C)}").ToArray());
             int gcs = GC.CollectionCount(0) - gcSceneStart;
-            string vessel = HighLogic.LoadedSceneIsFlight && FlightGlobals.ActiveVessel != null
-                ? $"; active vessel {FlightGlobals.ActiveVessel.parts.Count} parts, {FlightGlobals.VesselsLoaded.Count} loaded" : "";
+            string vessel = (HighLogic.LoadedSceneIsFlight && FlightGlobals.ActiveVessel != null
+                ? $"; active vessel {FlightGlobals.ActiveVessel.parts.Count} parts, {FlightGlobals.VesselsLoaded.Count} loaded" : "")
+                + (FlightGlobals.Vessels != null ? $"; {FlightGlobals.Vessels.Count} vessels, {DistantThrottle.Throttled} distant objects throttled" : "");
             Log.Info(string.Format(C, "Scene {0}: {1:0} s, {2:0.0} fps ({3:0.0} ms), {4} frames over {5:0} ms; ms per frame: {6}; GC {7:0.#}/min{8}.",
                 HighLogic.LoadedScene, secs, FrameStats.Fps(st.SceneAverageFrameMs), st.SceneAverageFrameMs, st.SceneSlowFrames,
                 FrameStats.SlowFrameMs, parts, gcs / Math.Max(secs / 60f, 1e-3f), vessel));
@@ -125,6 +137,10 @@ namespace KSPOptimizer
             nextTick = now + 1f;
 
             Portraits.Tick();
+            DistantThrottle.Refresh();
+            Diagnostics.WatchPixelLights(HighLogic.LoadedScene.ToString());
+            DistantSkippedPerSecond = (DistantThrottle.Skipped - distantSkipped) / Math.Max(dt, 0.1f);
+            distantSkipped = DistantThrottle.Skipped;
 
             int gc = GC.CollectionCount(0);
             if (gcLast >= 0 && now > gcLastTime)

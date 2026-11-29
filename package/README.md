@@ -1,4 +1,4 @@
-# KSP Optimizer 0.4.0
+# KSP Optimizer 0.5.0
 
 A frame-time readout and a few low-risk performance fixes for KSP 1.12.5. It's built to sit next to
 KSPCommunityFixes (which already fixes most of the well-known stock problems) without redoing or fighting it, and
@@ -19,6 +19,11 @@ without it.
     changes still update straight away; the editor is unchanged.
   - *Heap headroom*: keeps free room in the managed heap (default 1024 MB), so garbage collection runs less often.
     Applied once at the main menu.
+  - *Distant objects*: unloaded asteroids, unknown objects and debris far from your craft (over 4x their load
+    range, at least 500 km) update 1 physics step in 10 instead of every step, staggered, and at least every 10 s
+    of game time (so high time warp is as stock). Never your craft, your target or what the map is focused on.
+  - *Part cache backup*: keeps a copy of KSP's `PartDatabase.cfg` (the drag-cube cache) and puts it back if it's
+    missing at start-up, so KSP doesn't spend ~45 s re-rendering every part's drag cubes.
   - *Reuse collisions* (off by default, experimental): Unity reuses one collision object instead of allocating one
     per contact per physics step. A mod that keeps collision data after the event could misbehave.
   - *Frame timer*: the readout itself (about 25 timer reads per frame).
@@ -29,6 +34,10 @@ without it.
   script's Update, FixedUpdate, LateUpdate and OnGUI (and part modules' OnUpdate/OnFixedUpdate) and every camera,
   then writes a text report per mod, method and camera to `PluginData/Profiles/DeepTiming-*.txt`. The game pauses a
   few seconds as it starts and ends; nothing is left patched afterwards.
+  *Render census*: what the cameras draw, grouped by mod (renderers, materials, shadow casters, vertices), the
+  cameras and their command buffers, the lights, and which mods' code changes quality settings such as the pixel
+  light count. *Load timing* (on by default): times each mod's add-ons, every part and every part-module type while
+  KSP loads; report in `PluginData/LoadTiming.txt`.
 
 Settings are saved in `PluginData/settings.cfg`.
 
