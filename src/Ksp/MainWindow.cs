@@ -68,8 +68,8 @@ namespace KSPOptimizer
             FrameSection();
             MemorySection();
             FixesSection();
-            ProfilerSection();
             TextureSection();
+            DebugSection();
             GUILayout.EndVertical();
             if (Event.current.type == EventType.Repaint) contentH = GUILayoutUtility.GetLastRect().height + 6;
             GUILayout.EndScrollView();
@@ -184,34 +184,6 @@ namespace KSPOptimizer
 
         // ---------------- Profiler capture (development player only) ----------------
 
-        void ProfilerSection()
-        {
-            GUILayout.Label("Profiling", Style.Section);
-            GUILayout.BeginHorizontal();
-            GUILayout.Label("Deep timing", GUILayout.Width(LabelW));
-            if (DeepTiming.Recording) GUILayout.Label("Recording...", Style.Small);
-            else if (GUILayout.Button("Record 10 s", GUILayout.Width(100))) DeepTiming.Start(10);
-            GUILayout.FlexibleSpace();
-            GUILayout.EndHorizontal();
-            Hint("Times every running script and camera for 10 s and writes a text report. The game pauses a few " +
-                 "seconds when it starts and ends. " + (DeepTiming.Status.Length > 0 ? DeepTiming.Status : "Reports go to GameData/KSPOptimizer/PluginData/Profiles."));
-
-            GUILayout.BeginHorizontal();
-            GUILayout.Label("Unity capture", GUILayout.Width(LabelW));
-            if (ProfilerCapture.Recording)
-            {
-                if (GUILayout.Button("Stop", Style.On, GUILayout.Width(100))) ProfilerCapture.Stop();
-                GUILayout.Label("Recording...", Style.Small);
-            }
-            else if (GUILayout.Button("Record 10 s", GUILayout.Width(100))) ProfilerCapture.Start(10);
-            GUILayout.FlexibleSpace();
-            GUILayout.EndHorizontal();
-            Hint((ProfilerCapture.DevPlayer
-                    ? "For the Unity profiler's Load button (development player)."
-                    : "Needs Unity's development player (Profiling Steps.md).")
-                 + (ProfilerCapture.Result.Length > 0 ? " " + ProfilerCapture.Result : ""));
-        }
-
         // ---------------- Textures ----------------
 
         void TextureSection()
@@ -233,6 +205,25 @@ namespace KSPOptimizer
             GUILayout.FlexibleSpace();
             GUILayout.EndHorizontal();
             Hint("Full list: GameData/KSPOptimizer/PluginData/TextureReport.txt");
+        }
+
+        // ---------------- Debug (collapsed) ----------------
+
+        bool debugOpen;
+
+        void DebugSection()
+        {
+            GUILayout.Space(6);
+            if (GUILayout.Button(debugOpen ? "Hide debug" : "Show debug", Style.Link)) debugOpen = !debugOpen;
+            if (!debugOpen && !DeepTiming.Recording) return;
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Deep timing", GUILayout.Width(LabelW));
+            if (DeepTiming.Recording) GUILayout.Label("Recording...", Style.Small);
+            else if (GUILayout.Button("Record 10 s", GUILayout.Width(100))) DeepTiming.Start(10);
+            GUILayout.FlexibleSpace();
+            GUILayout.EndHorizontal();
+            Hint("Times every running script and camera for 10 s and writes a text report. The game pauses a few " +
+                 "seconds when it starts and ends. " + (DeepTiming.Status.Length > 0 ? DeepTiming.Status : "Reports go to GameData/KSPOptimizer/PluginData/Profiles."));
         }
 
         static void Hint(string text) => GUILayout.Label(text, Style.Hint, GUILayout.Width(HintW));

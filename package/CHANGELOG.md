@@ -1,5 +1,10 @@
 # KSP Optimizer changelog
 
+## 0.4.0
+
+- Removed the Unity profiler capture (the Unity Editor couldn't load its files; deep timing replaces it).
+- Deep timing moved into a "Show debug" section at the bottom of the window, collapsed by default.
+
 ## 0.3.0
 
 - Deep timing: a built-in profiler. For 10 s it times the Update, FixedUpdate, LateUpdate and OnGUI of every running

@@ -11,7 +11,6 @@ items were dropped): `../Performance Findings.md` next to this repository.
 | `src/Ksp/FrameTimer.cs` | Begin/end markers inserted round Unity player-loop systems (`PlayerLoop.SetPlayerLoop`); removes only its own |
 | `src/Ksp/Fixes.cs` | `Portraits` (Kerbal.updIntervalYield), `DeltaVCap` (Harmony prefix on VesselDeltaV.CheckDirtyAndRun), `CollisionReuse`, `HeapReserve` |
 | `src/Ksp/DeepTiming.cs` | Built-in profiler: Harmony prefix + finalizer (own ID `KSPOptimizer.DeepTiming`, all removed after) on live MonoBehaviours' Update/FixedUpdate/LateUpdate/OnGUI and PartModules' OnUpdate/OnFixedUpdate, exclusive time via a call stack, cameras via `Camera.onPreCull`/`onPostRender`; report from `Core/DeepReport` |
-| `src/Ksp/ProfilerCapture.cs` | Development player only: `Profiler.enableBinaryLog` capture to `PluginData/Profiles/*.raw` |
 | `src/Ksp/Diagnostics.cs` | `TextureAuditor` and the diagnostics line |
 | `src/Ksp/MainWindow.cs`, `Style.cs`, `Settings.cs`, `HarmonyBridge.cs`, `Log.cs` | Window (shared dark/orange theme), settings, Harmony by reflection, `[KSPO]` log tag |
 | `tests/` | Console tests for `src/Core` |

@@ -92,7 +92,6 @@ namespace KSPOptimizer
                 void OnSceneLeaving(GameScenes next)
         {
             Unlock();
-            ProfilerCapture.Stop();
             DeepTiming.EndNow();
             if (!started || !FrameTimer.Installed) return;
             var st = FrameTimer.Stats;
@@ -119,7 +118,6 @@ namespace KSPOptimizer
                 gcSceneStart = GC.CollectionCount(0);
                 sceneStart = Time.realtimeSinceStartup;
             }
-            ProfilerCapture.Tick();
             DeepTiming.Tick();
             float now = Time.realtimeSinceStartup;
             if (now < nextTick) return;

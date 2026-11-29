@@ -53,6 +53,7 @@ namespace KSPOptimizer
         static string scene = "";
 
         static readonly double TickMs = 1000.0 / Stopwatch.Frequency;
+        public static string Folder => Path.Combine(Settings.Folder, "Profiles");
 
         public static void Start(float seconds)
         {
@@ -161,8 +162,8 @@ namespace KSPOptimizer
                 string header = $"KSP Optimizer {Optimizer.Version} deep timing, {scene}, {DateTime.Now:yyyy-MM-dd HH:mm:ss}" +
                     (HighLogic.LoadedSceneIsFlight && FlightGlobals.ActiveVessel != null ? $", active vessel {FlightGlobals.ActiveVessel.parts.Count} parts" : "");
                 string text = DeepReport.Build(header, frames, endReal - startReal, frameMs, phase, rows, cams, patched, failed);
-                Directory.CreateDirectory(ProfilerCapture.Folder);
-                LastReport = Path.Combine(ProfilerCapture.Folder, $"DeepTiming-{scene}-{DateTime.Now:yyyyMMdd-HHmmss}.txt");
+                Directory.CreateDirectory(Folder);
+                LastReport = Path.Combine(Folder, $"DeepTiming-{scene}-{DateTime.Now:yyyyMMdd-HHmmss}.txt");
                 File.WriteAllText(LastReport, text);
                 var top = DeepReport.ByMod(rows, frames).Take(6).Select(x => $"{x.Mod} {x.Total:0.0}").ToArray();
                 Status = $"Saved: {LastReport}";
