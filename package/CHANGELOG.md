@@ -1,5 +1,11 @@
 # KSP Optimizer changelog
 
+## 0.2.1
+
+- Fixed: every scene change switched the Unity profiler off on the development player, even when no capture was
+  running (it cut live profiler sessions).
+- More logging: each start-up step and the toolbar button say in KSP.log whether they worked.
+
 ## 0.2.0
 
 - Profiler capture: with Unity's development player swapped in, a "Record 10 s" button writes a Unity Profiler

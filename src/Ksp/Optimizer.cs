@@ -30,7 +30,7 @@ namespace KSPOptimizer
         readonly MainWindow window = new MainWindow();
         ApplicationLauncherButton button;
         Texture2D icon;
-        bool started, locked;
+        bool started, locked, buttonLogged;
         float nextTick;
         int gcLast = -1, gcSceneStart;
         float gcLastTime, sceneStart;
@@ -72,15 +72,23 @@ namespace KSPOptimizer
         {
             if (started) return;
             started = true;
-            Diagnostics.LogOnce();
-            if (Settings.Current.FrameTimer) FrameTimer.Install();
-            DeltaVCap.Install();
-            CollisionReuse.Apply();
-            HeapReserve.Apply();
-            TextureAuditor.Run();
+            Step("diagnostics", Diagnostics.LogOnce);
+            if (Settings.Current.FrameTimer) Step("frame timer", FrameTimer.Install);
+            Step("delta-V cap", DeltaVCap.Install);
+            Step("collision reuse", CollisionReuse.Apply);
+            Step("heap headroom", HeapReserve.Apply);
+            Step("texture audit", TextureAuditor.Run);
+            Log.Info($"Started{(Debug.isDebugBuild ? " (development player: profiler capture available)" : "")}.");
         }
 
-        void OnSceneLeaving(GameScenes next)
+        /// <summary>One start-up step; a failure is logged and the others still run.</summary>
+        static void Step(string what, Action a)
+        {
+            try { a(); }
+            catch (Exception e) { Log.Error($"Start-up step '{what}' failed: {e}"); }
+        }
+
+                void OnSceneLeaving(GameScenes next)
         {
             Unlock();
             ProfilerCapture.Stop();
@@ -164,11 +172,16 @@ namespace KSPOptimizer
         void AddButton()
         {
             if (button != null || ApplicationLauncher.Instance == null) return;
-            if (icon == null) icon = Style.Icon();
-            button = ApplicationLauncher.Instance.AddModApplication(() => SetVisible(true), () => SetVisible(false), null, null, null, null,
-                ApplicationLauncher.AppScenes.SPACECENTER | ApplicationLauncher.AppScenes.FLIGHT | ApplicationLauncher.AppScenes.MAPVIEW |
-                ApplicationLauncher.AppScenes.VAB | ApplicationLauncher.AppScenes.SPH | ApplicationLauncher.AppScenes.TRACKSTATION, icon);
-            if (window.Visible) button.SetTrue(false);
+            try
+            {
+                if (icon == null) icon = Style.Icon();
+                button = ApplicationLauncher.Instance.AddModApplication(() => SetVisible(true), () => SetVisible(false), null, null, null, null,
+                    ApplicationLauncher.AppScenes.SPACECENTER | ApplicationLauncher.AppScenes.FLIGHT | ApplicationLauncher.AppScenes.MAPVIEW |
+                    ApplicationLauncher.AppScenes.VAB | ApplicationLauncher.AppScenes.SPH | ApplicationLauncher.AppScenes.TRACKSTATION, icon);
+                if (window.Visible) button.SetTrue(false);
+                if (!buttonLogged) { buttonLogged = true; Log.Info($"Toolbar button added ({HighLogic.LoadedScene})."); }
+            }
+            catch (Exception e) { Log.Error("Couldn't add the toolbar button: " + e); }
         }
 
         void RemoveButton()

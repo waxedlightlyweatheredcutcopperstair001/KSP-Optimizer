@@ -37,7 +37,7 @@ namespace KSPOptimizer
                 Last = path + ".raw";
                 Log.Info($"Profiler capture started ({seconds:0} s): {Last}");
             }
-            catch (Exception e) { Log.Warn("Profiler capture couldn't start: " + e.Message); Stop(); }
+            catch (Exception e) { Log.Warn("Profiler capture couldn't start: " + e.Message); Recording = true; Stop(); }
         }
 
         /// <summary>Called every frame: stops the capture when its time is up.</summary>
@@ -48,6 +48,7 @@ namespace KSPOptimizer
 
         public static void Stop()
         {
+            if (!Recording) return;   // never touch the profiler unless we started it (it would cut a live session)
             try
             {
                 Profiler.enabled = false;
@@ -55,7 +56,7 @@ namespace KSPOptimizer
                 Profiler.logFile = "";
             }
             catch (Exception e) { Log.Warn("Profiler capture couldn't stop cleanly: " + e.Message); }
-            if (Recording) Log.Info("Profiler capture saved: " + Last);
+            Log.Info("Profiler capture saved: " + Last);
             Recording = false;
         }
     }
