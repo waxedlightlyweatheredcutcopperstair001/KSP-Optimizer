@@ -113,6 +113,43 @@ static class Program
         Check(TextureReport.Build(new List<TexEntry>(), "h").Contains("Textures loaded by GameDatabase: 0"), "empty report");
     }
 
+    static SampleRow R(string mod, string type, string method, long calls, double incl, double excl)
+        => new SampleRow { Mod = mod, Type = type, Method = method, Calls = calls, InclusiveMs = incl, ExclusiveMs = excl };
+
+    static void DeepReportTests()
+    {
+        var rows = new List<SampleRow>
+        {
+            R("Waterfall", "Waterfall.ModuleWaterfallFX", "LateUpdate", 200, 120, 100),
+            R("Waterfall", "Waterfall.ModuleWaterfallFX", "Update", 100, 40, 40),
+            R("KSP (stock)", "Part", "FixedUpdate", 2200, 500, 200),
+            R("BDArmory", "BDArmory.MissileFire", "OnFixedUpdate", 100, 60, 60),
+            R("BDArmory", "BDArmory.UI", "OnGUI", 300, 30, 30),
+            R("Tiny", "T", "Update", 1, 0.001, 0.001),
+        };
+        var mods = DeepReport.ByMod(rows, 100);
+        Check(mods[0].Mod == "KSP (stock)" && Near(mods[0].Total, 2), "per mod: exclusive ms per frame, biggest first");
+        var wf = mods.First(m => m.Mod == "Waterfall");
+        Check(Near(wf.Late, 1) && Near(wf.Update, 0.4) && Near(wf.Total, 1.4), "split by kind of call");
+        var bd = mods.First(m => m.Mod == "BDArmory");
+        Check(Near(bd.Fixed, 0.6) && Near(bd.Gui, 0.3), "OnFixedUpdate counts as physics, OnGUI separately");
+        Check(Near(DeepReport.Coverage(rows, Phase.FixedScripts, 100, 4), (200 + 60) / 100.0 / 4), "coverage = timed exclusive / measured phase");
+        Check(double.IsNaN(DeepReport.Coverage(rows, Phase.LateScripts, 100, 0)), "no phase time: coverage unknown");
+        Check(DeepPhases.Of("OnGUI") == null && DeepPhases.Of("OnUpdate") == Phase.UpdateScripts, "phase of each message");
+        var cams = new List<CameraRow> { new CameraRow { Name = "Camera 00", Renders = 100, Ms = 900 }, new CameraRow { Name = "kerbalCam", Renders = 40, Ms = 20 } };
+        var phases = new double[] { 2, 4, 5, 3, 0.5, 30, 0, 2 };
+        string text = DeepReport.Build("hdr", 100, 8.5, 75, phases, rows, cams, 1234, 2, 3);
+        Check(text.StartsWith("hdr") && text.Contains("100 frames in 8.5 s: 13.3 fps"), "header and fps");
+        Check(text.Contains("Methods timed: 1234") && text.Contains("2 couldn't be patched"), "patch counts");
+        Check(text.Contains("physics scripts 65%"), "coverage line");
+        int iCam = text.IndexOf("Camera 00", StringComparison.Ordinal), iKerbal = text.IndexOf("kerbalCam", StringComparison.Ordinal);
+        Check(iCam > 0 && iKerbal > iCam && text.Contains("9.00"), "cameras in ms per frame, biggest first");
+        Check(!text.Contains("Tiny  "), "mods under 0.005 ms per frame are left out of the mod table");
+        int top = text.IndexOf("Top methods", StringComparison.Ordinal);
+        Check(top > 0 && text.IndexOf("Part.FixedUpdate", top, StringComparison.Ordinal) < text.IndexOf("ModuleWaterfallFX.LateUpdate", top, StringComparison.Ordinal), "methods by exclusive time");
+        Check(DeepReport.Build("h", 0, 0, 0, null, new List<SampleRow>(), new List<CameraRow>(), 0, 0).Contains("0 frames"), "empty session");
+    }
+
     static int Main()
     {
         FrameStatsTests();
@@ -120,6 +157,7 @@ static class Program
         HeapTests();
         TextureMathTests();
         TextureReportTests();
+        DeepReportTests();
         Console.WriteLine($"{passed} passed, {failed} failed");
         return failed == 0 ? 0 : 1;
     }

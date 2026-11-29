@@ -186,8 +186,18 @@ namespace KSPOptimizer
 
         void ProfilerSection()
         {
-            GUILayout.Label("Profiler capture", Style.Section);
+            GUILayout.Label("Profiling", Style.Section);
             GUILayout.BeginHorizontal();
+            GUILayout.Label("Deep timing", GUILayout.Width(LabelW));
+            if (DeepTiming.Recording) GUILayout.Label("Recording...", Style.Small);
+            else if (GUILayout.Button("Record 10 s", GUILayout.Width(100))) DeepTiming.Start(10);
+            GUILayout.FlexibleSpace();
+            GUILayout.EndHorizontal();
+            Hint("Times every running script and camera for 10 s and writes a text report. The game pauses a few " +
+                 "seconds when it starts and ends. " + (DeepTiming.Status.Length > 0 ? DeepTiming.Status : "Reports go to GameData/KSPOptimizer/PluginData/Profiles."));
+
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Unity capture", GUILayout.Width(LabelW));
             if (ProfilerCapture.Recording)
             {
                 if (GUILayout.Button("Stop", Style.On, GUILayout.Width(100))) ProfilerCapture.Stop();
@@ -197,9 +207,9 @@ namespace KSPOptimizer
             GUILayout.FlexibleSpace();
             GUILayout.EndHorizontal();
             Hint((ProfilerCapture.DevPlayer
-                    ? "Development player detected. Open the file with the Unity profiler's Load button."
-                    : "Needs Unity's development player swapped in (Profiling Steps.md); this one doesn't report as one, so a capture may be empty.")
-                 + (ProfilerCapture.Result.Length > 0 ? " " + ProfilerCapture.Result : " Files go to GameData/KSPOptimizer/PluginData/Profiles."));
+                    ? "For the Unity profiler's Load button (development player)."
+                    : "Needs Unity's development player (Profiling Steps.md).")
+                 + (ProfilerCapture.Result.Length > 0 ? " " + ProfilerCapture.Result : ""));
         }
 
         // ---------------- Textures ----------------

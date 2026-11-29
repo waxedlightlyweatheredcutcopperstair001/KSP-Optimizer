@@ -93,6 +93,7 @@ namespace KSPOptimizer
         {
             Unlock();
             ProfilerCapture.Stop();
+            DeepTiming.EndNow();
             if (!started || !FrameTimer.Installed) return;
             var st = FrameTimer.Stats;
             float secs = Time.realtimeSinceStartup - sceneStart;
@@ -119,6 +120,7 @@ namespace KSPOptimizer
                 sceneStart = Time.realtimeSinceStartup;
             }
             ProfilerCapture.Tick();
+            DeepTiming.Tick();
             float now = Time.realtimeSinceStartup;
             if (now < nextTick) return;
             float dt = nextTick > 0 ? now - (nextTick - 1f) : 1f;

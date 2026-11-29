@@ -105,6 +105,8 @@ namespace KSPOptimizer.Core
         }
 
         public double SceneAveragePhaseMs(Phase p) => SceneFrames == 0 ? 0 : scenePhase[(int)p] / SceneFrames;
+        /// <summary>Total ms in a phase since the scene began (deep timing diffs these over its session).</summary>
+        public double ScenePhaseTotalMs(Phase p) => scenePhase[(int)p];
         public double SceneAverageFrameMs => SceneFrames == 0 ? 0 : SceneMs / SceneFrames;
 
         public void ResetScene()

@@ -1,5 +1,12 @@
 # KSP Optimizer changelog
 
+## 0.3.0
+
+- Deep timing: a built-in profiler. For 10 s it times the Update, FixedUpdate, LateUpdate and OnGUI of every running
+  script type, part modules' OnUpdate/OnFixedUpdate, and every camera's rendering, and writes a report (ms per frame
+  per mod, the top methods, the cameras) to `PluginData/Profiles/`. Works on the normal KSP player. Uses its own
+  Harmony ID and removes all its patches when done.
+
 ## 0.2.3
 
 - The Profiler capture section is always shown. It says whether this KSP looks like Unity's development player,
