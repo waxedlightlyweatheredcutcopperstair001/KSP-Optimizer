@@ -1,0 +1,178 @@
+using System;
+using System.Globalization;
+using System.Linq;
+using KSP.UI.Screens;
+using KSPOptimizer.Core;
+using UnityEngine;
+using UnityEngine.Profiling;
+
+namespace KSPOptimizer
+{
+    /// <summary>
+    /// The one KSP Optimizer object: lives for the whole session. At the first main menu it logs the diagnostics,
+    /// installs the frame timer and the delta-V cap, applies the collision and heap settings and audits the textures
+    /// (nothing runs during loading). Each scene's frame-time summary goes to KSP.log when the scene ends.
+    /// </summary>
+    [KSPAddon(KSPAddon.Startup.Instantly, true)]
+    public sealed class Optimizer : MonoBehaviour
+    {
+        public static readonly string Version = typeof(Optimizer).Assembly
+            .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
+            .Cast<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion ?? "?";
+
+        internal static Optimizer Instance;
+        internal static double GcPerMinute, DeltaVRunsPerSecond, DeltaVHeldPerSecond;
+
+        const string LockId = "KSPOptimizerWindow";
+        static readonly CultureInfo C = CultureInfo.InvariantCulture;
+        static readonly string[] Short = { "physics", "physics scripts", "update", "late update", "UI canvases", "rendering", "present/GPU", "other" };
+
+        readonly MainWindow window = new MainWindow();
+        ApplicationLauncherButton button;
+        Texture2D icon;
+        bool started, locked;
+        float nextTick;
+        int gcLast = -1, gcSceneStart;
+        float gcLastTime, sceneStart;
+        int dvRuns, dvHeld;
+
+        void Awake()
+        {
+            if (Instance != null) { Destroy(gameObject); return; }
+            Instance = this;
+            DontDestroyOnLoad(gameObject);
+            Log.Info($"KSP Optimizer {Version}. Settings: {Settings.Current}.");
+            GameEvents.onLevelWasLoadedGUIReady.Add(OnSceneReady);
+            GameEvents.onGameSceneLoadRequested.Add(OnSceneLeaving);
+            GameEvents.onGUIApplicationLauncherReady.Add(AddButton);
+            GameEvents.onGUIApplicationLauncherDestroyed.Add(RemoveButton);
+        }
+
+        void OnDestroy()
+        {
+            if (Instance != this) return;
+            GameEvents.onLevelWasLoadedGUIReady.Remove(OnSceneReady);
+            GameEvents.onGameSceneLoadRequested.Remove(OnSceneLeaving);
+            GameEvents.onGUIApplicationLauncherReady.Remove(AddButton);
+            GameEvents.onGUIApplicationLauncherDestroyed.Remove(RemoveButton);
+            Unlock();
+            Instance = null;
+        }
+
+        void OnSceneReady(GameScenes scene)
+        {
+            if (scene == GameScenes.MAINMENU) StartUp();
+            // The summary covers the scene from when it's ready, not the load before it.
+            FrameTimer.Stats.ResetScene();
+            gcSceneStart = GC.CollectionCount(0);
+            sceneStart = Time.realtimeSinceStartup;
+        }
+
+        void StartUp()
+        {
+            if (started) return;
+            started = true;
+            Diagnostics.LogOnce();
+            if (Settings.Current.FrameTimer) FrameTimer.Install();
+            DeltaVCap.Install();
+            CollisionReuse.Apply();
+            HeapReserve.Apply();
+            TextureAuditor.Run();
+        }
+
+        void OnSceneLeaving(GameScenes next)
+        {
+            Unlock();
+            if (!started || !FrameTimer.Installed) return;
+            var st = FrameTimer.Stats;
+            float secs = Time.realtimeSinceStartup - sceneStart;
+            if (st.SceneFrames < 60 || secs < 5) return;
+            var parts = string.Join(", ", Enumerable.Range(0, FrameStats.Phases)
+                .Select(i => $"{Short[i]} {st.SceneAveragePhaseMs((Phase)i).ToString("0.0", C)}").ToArray());
+            int gcs = GC.CollectionCount(0) - gcSceneStart;
+            string vessel = HighLogic.LoadedSceneIsFlight && FlightGlobals.ActiveVessel != null
+                ? $"; active vessel {FlightGlobals.ActiveVessel.parts.Count} parts, {FlightGlobals.VesselsLoaded.Count} loaded" : "";
+            Log.Info(string.Format(C, "Scene {0}: {1:0} s, {2:0.0} fps ({3:0.0} ms), {4} frames over {5:0} ms; ms per frame: {6}; GC {7:0.#}/min{8}.",
+                HighLogic.LoadedScene, secs, FrameStats.Fps(st.SceneAverageFrameMs), st.SceneAverageFrameMs, st.SceneSlowFrames,
+                FrameStats.SlowFrameMs, parts, gcs / Math.Max(secs / 60f, 1e-3f), vessel));
+        }
+
+        void Update()
+        {
+            if (!started)
+            {
+                // Fallback if the GUI-ready event for the first main menu was missed.
+                if (HighLogic.LoadedScene != GameScenes.MAINMENU || Time.timeSinceLevelLoad < 2f) return;
+                StartUp();
+                FrameTimer.Stats.ResetScene();
+                gcSceneStart = GC.CollectionCount(0);
+                sceneStart = Time.realtimeSinceStartup;
+            }
+            float now = Time.realtimeSinceStartup;
+            if (now < nextTick) return;
+            float dt = nextTick > 0 ? now - (nextTick - 1f) : 1f;
+            nextTick = now + 1f;
+
+            Portraits.Tick();
+
+            int gc = GC.CollectionCount(0);
+            if (gcLast >= 0 && now > gcLastTime)
+                GcPerMinute = 0.7 * GcPerMinute + 0.3 * ((gc - gcLast) * 60.0 / (now - gcLastTime));
+            gcLast = gc; gcLastTime = now;
+
+            int runs = DeltaVCap.Runs, held = DeltaVCap.Held;
+            DeltaVRunsPerSecond = (runs - dvRuns) / Math.Max(dt, 0.1f);
+            DeltaVHeldPerSecond = (held - dvHeld) / Math.Max(dt, 0.1f);
+            dvRuns = runs; dvHeld = held;
+        }
+
+        void OnGUI()
+        {
+            if (!window.Visible) { Unlock(); return; }
+            window.Draw();
+            // Keep clicks and scrolling on the window from reaching the game.
+            var mouse = new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y);
+            if (window.Contains(mouse)) Lock(); else Unlock();
+        }
+
+        void Lock()
+        {
+            if (locked) return;
+            InputLockManager.SetControlLock(ControlTypes.ALLBUTCAMERAS, LockId);
+            locked = true;
+        }
+
+        void Unlock()
+        {
+            if (!locked) return;
+            InputLockManager.RemoveControlLock(LockId);
+            locked = false;
+        }
+
+        internal void SetVisible(bool on)
+        {
+            window.Visible = on;
+            if (!on) Unlock();
+            if (button != null)
+            {
+                if (on) button.SetTrue(false); else button.SetFalse(false);
+            }
+        }
+
+        void AddButton()
+        {
+            if (button != null || ApplicationLauncher.Instance == null) return;
+            if (icon == null) icon = Style.Icon();
+            button = ApplicationLauncher.Instance.AddModApplication(() => SetVisible(true), () => SetVisible(false), null, null, null, null,
+                ApplicationLauncher.AppScenes.SPACECENTER | ApplicationLauncher.AppScenes.FLIGHT | ApplicationLauncher.AppScenes.MAPVIEW |
+                ApplicationLauncher.AppScenes.VAB | ApplicationLauncher.AppScenes.SPH | ApplicationLauncher.AppScenes.TRACKSTATION, icon);
+            if (window.Visible) button.SetTrue(false);
+        }
+
+        void RemoveButton()
+        {
+            if (button != null && ApplicationLauncher.Instance != null) ApplicationLauncher.Instance.RemoveModApplication(button);
+            button = null;
+        }
+    }
+}

@@ -1,0 +1,15 @@
+# KSP Optimizer changelog
+
+## 0.1.0
+
+First version.
+- Frame-time readout: fps, slowest 1%, and the time per frame in physics, physics scripts, Update/LateUpdate
+  scripts, UI canvases, rendering and present/GPU wait, measured in Unity's player loop. Each scene's averages go
+  to KSP.log.
+- Crew portraits redraw 4 times a second (stock 7-10), adjustable.
+- Delta-V cap: in flight, non-structural delta-V reruns at most once a second; staging, docking and part changes
+  still update straight away. Needs HarmonyKSP.
+- Heap headroom: 1024 MB of free room in the managed heap from the main menu, adjustable.
+- Reuse collisions (off by default, experimental): Physics.reuseCollisionCallbacks.
+- Texture audit: memory per mod and a report of large uncompressed or mipmap-less textures.
+- Diagnostics line in KSP.log at the main menu.

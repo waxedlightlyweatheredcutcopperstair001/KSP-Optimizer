@@ -1,0 +1,87 @@
+using System;
+using System.Globalization;
+using System.IO;
+using UnityEngine;
+
+namespace KSPOptimizer
+{
+    /// <summary>The player's settings: GameData/KSPOptimizer/PluginData/settings.cfg (node KSP_OPTIMIZER).</summary>
+    internal sealed class Settings
+    {
+        public bool FrameTimer = true;          // player-loop timing readout and the per-scene summary in KSP.log
+        public bool PortraitThrottle = true;    // crew portraits redraw less often
+        public float PortraitHz = 4;            // stock: 7-10 per second
+        public bool DeltaVCap = true;           // stock delta-V reruns at most once per interval in flight
+        public float DeltaVInterval = 1;        // seconds
+        public int HeapHeadroomMb = 1024;       // free room left in the managed heap at the main menu (0 = off)
+        public bool ReuseCollisions;            // Physics.reuseCollisionCallbacks (off by default: the user's choice)
+        public Vector2 WindowPos = new Vector2(-1, -1);
+
+        public static readonly string Folder = Path.Combine(KSPUtil.ApplicationRootPath, "GameData", "KSPOptimizer", "PluginData");
+        static string FilePath => Path.Combine(Folder, "settings.cfg");
+
+        static Settings current;
+        public static Settings Current => current ?? (current = Load());
+
+        static Settings Load()
+        {
+            var s = new Settings();
+            try
+            {
+                if (!File.Exists(FilePath)) { Log.Info("No settings file yet: using defaults."); return s; }
+                var n = ConfigNode.Load(FilePath)?.GetNode("KSP_OPTIMIZER");
+                if (n == null) return s;
+                s.FrameTimer = Bool(n, "frameTimer", s.FrameTimer);
+                s.PortraitThrottle = Bool(n, "portraitThrottle", s.PortraitThrottle);
+                s.PortraitHz = (float)Num(n, "portraitHz", s.PortraitHz, 1, 10);
+                s.DeltaVCap = Bool(n, "deltaVCap", s.DeltaVCap);
+                s.DeltaVInterval = (float)Num(n, "deltaVInterval", s.DeltaVInterval, 0.25, 10);
+                s.HeapHeadroomMb = (int)Num(n, "heapHeadroomMb", s.HeapHeadroomMb, 0, Core.HeapPlan.MaxMegabytes);
+                s.ReuseCollisions = Bool(n, "reuseCollisions", s.ReuseCollisions);
+                s.WindowPos = new Vector2((float)Num(n, "windowX", -1, -1, 100000), (float)Num(n, "windowY", -1, -1, 100000));
+            }
+            catch (Exception e) { Log.Warn("Couldn't read settings (" + e.Message + "): using defaults."); }
+            return s;
+        }
+
+        public void Save()
+        {
+            try
+            {
+                var n = new ConfigNode("KSP_OPTIMIZER");
+                n.AddValue("frameTimer", FrameTimer);
+                n.AddValue("portraitThrottle", PortraitThrottle);
+                n.AddValue("portraitHz", F(PortraitHz));
+                n.AddValue("deltaVCap", DeltaVCap);
+                n.AddValue("deltaVInterval", F(DeltaVInterval));
+                n.AddValue("heapHeadroomMb", HeapHeadroomMb);
+                n.AddValue("reuseCollisions", ReuseCollisions);
+                n.AddValue("windowX", F(WindowPos.x));
+                n.AddValue("windowY", F(WindowPos.y));
+                var root = new ConfigNode();
+                root.AddNode(n);
+                Directory.CreateDirectory(Folder);
+                root.Save(FilePath);
+            }
+            catch (Exception e) { Log.Warn("Couldn't save settings: " + e.Message); }
+        }
+
+        public override string ToString() =>
+            $"frame timer {On(FrameTimer)}, portraits {(PortraitThrottle ? F(PortraitHz) + "/s" : "stock")}, " +
+            $"delta-V cap {(DeltaVCap ? F(DeltaVInterval) + " s" : "off")}, heap headroom {HeapHeadroomMb} MB, " +
+            $"reuse collisions {On(ReuseCollisions)}";
+
+        static string On(bool b) => b ? "on" : "off";
+        static string F(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);
+
+        static bool Bool(ConfigNode n, string key, bool def)
+            => n.HasValue(key) && bool.TryParse(n.GetValue(key), out bool b) ? b : def;
+
+        static double Num(ConfigNode n, string key, double def, double min, double max)
+        {
+            if (!n.HasValue(key) || !double.TryParse(n.GetValue(key), NumberStyles.Float, CultureInfo.InvariantCulture, out double v)
+                || double.IsNaN(v) || double.IsInfinity(v)) return def;
+            return Math.Max(min, Math.Min(max, v));
+        }
+    }
+}

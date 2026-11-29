@@ -1,0 +1,39 @@
+# KSP Optimizer
+
+Frame-time readout and low-risk performance fixes for KSP 1.12.5 (Windows, DirectX 11), made to work alongside
+KSPCommunityFixes. Player docs: `package/README.md`. Research behind it (what was found, rated, and why some
+items were dropped): `../Performance Findings.md` next to this repository.
+
+| Path | What |
+|---|---|
+| `src/Core/` | Pure logic, unit-tested: `FrameStats` (rolling and per-scene frame statistics), `RateGate` (delta-V cap decision), `HeapPlan`, `TextureMath`/`TextureReport` (texture memory and the audit report) |
+| `src/Ksp/Optimizer.cs` | The add-on: start-up at the first main menu, toolbar button, once-a-second work, per-scene summary |
+| `src/Ksp/FrameTimer.cs` | Begin/end markers inserted round Unity player-loop systems (`PlayerLoop.SetPlayerLoop`); removes only its own |
+| `src/Ksp/Fixes.cs` | `Portraits` (Kerbal.updIntervalYield), `DeltaVCap` (Harmony prefix on VesselDeltaV.CheckDirtyAndRun), `CollisionReuse`, `HeapReserve` |
+| `src/Ksp/Diagnostics.cs` | `TextureAuditor` and the diagnostics line |
+| `src/Ksp/MainWindow.cs`, `Style.cs`, `Settings.cs`, `HarmonyBridge.cs`, `Log.cs` | Window (shared dark/orange theme), settings, Harmony by reflection, `[KSPO]` log tag |
+| `tests/` | Console tests for `src/Core` |
+| `tools/` | `build.py`, `package.py` (`--deploy`), `make.py`, `release.py`, `localconfig.py` |
+
+## Build
+
+`config.local.json` (copy `config.example.json`): `kspRoot` = a KSP folder with `KSP_x64_Data/Managed` (on Linux,
+`../KSPRoot`, which links to the Managed DLLs).
+
+- Linux: `python3 tools/build.py`, then
+  `DOTNET_ROLL_FORWARD=Major ~/.dotnet/dotnet run --project tests/KSPOptimizer.Tests.csproj -c Release`, then
+  `python3 tools/package.py`.
+- Windows: `py tools\make.py --deploy` (plugin, tests, package, install; KSP must be closed; keeps `PluginData`).
+
+No compile-time reference to Harmony: `HarmonyBridge` finds `0Harmony` among the loaded assemblies. Without it only
+the delta-V cap is off.
+
+## Rules
+
+- Check KSPCommunityFixes' source (`../upstream/KSPCommunityFixes-upstream`) before adding a fix: don't redo or
+  fight its patches.
+- Anything that could change another mod's behaviour ships off by default.
+- Nothing runs during loading; everything starts at the first main menu.
+
+Version in `src/AssemblyInfo.cs` (informational + `X.Y.Z.0` + `KSPAssembly("KSPOptimizer", X, Y)`); player notes in
+`package/`. Log tag `[KSPO]`. MIT.
