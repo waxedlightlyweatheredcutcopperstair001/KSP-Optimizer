@@ -1,4 +1,4 @@
-# KSP Optimizer 0.6.0
+# KSP Optimizer 0.6.1
 
 A frame-time readout and a few low-risk performance fixes for KSP 1.12.5. It's built to sit next to
 KSPCommunityFixes (which already fixes most of the well-known stock problems) without redoing or fighting it, and
@@ -30,7 +30,8 @@ without it.
     renders, because stock, Scatterer and Kopernicus set these themselves.
   - *Deferred icons* (on by default): part icons are built at the main menu instead of during loading (~7 s);
     whatever is left is finished when you leave the main menu, before any icon is shown. Parts with icon-only
-    geometry are built as usual.
+    geometry, and parts using a mod whose code reads or changes part icons (found by scanning the mods' code at
+    start-up, e.g. Procedural Parts), are built as usual.
   - *Reuse collisions* (off by default, experimental): Unity reuses one collision object instead of allocating one
     per contact per physics step. A mod that keeps collision data after the event could misbehave.
   - *Frame timer*: the readout itself (about 25 timer reads per frame).

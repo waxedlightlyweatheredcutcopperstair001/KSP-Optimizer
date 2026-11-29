@@ -1,5 +1,12 @@
 # KSP Optimizer changelog
 
+## 0.6.1
+
+- Fixed loading failing with deferred icons on ("Part compilation ... Procedural Battery"): Procedural Parts edits a
+  part's icon while parts compile. At start-up the mods' code is now scanned for anything that reads or changes part
+  icons (`AvailablePart.iconPrefab`), and parts using those mods (or mods depending on them) get their icon built
+  normally. The log lists the mods found.
+
 ## 0.6.0
 
 - Shadow budget (off by default): caps shadow distance and cascades in flight and at the space centre, and can

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Reflection;
 using UnityEngine;
 
@@ -39,7 +40,95 @@ namespace KSPOptimizer
             finderByIcon = typeof(PartLoader).GetField("APFinderByIcon", BindingFlags.NonPublic | BindingFlags.Instance);
             iconRenderers = typeof(AvailablePart).GetField("_iconRenderers", BindingFlags.NonPublic | BindingFlags.Instance);
             if (create == null || finderByIcon == null) { Log.Warn("Deferred icons: PartLoader members not found: off."); return; }
+            ScanForIconReaders();
             installed = HarmonyBridge.Prefix(create, typeof(LazyIcons).GetMethod(nameof(Prefix), BindingFlags.NonPublic | BindingFlags.Static));
+        }
+
+        // Code that reads or writes AvailablePart.iconPrefab (Procedural Parts edits the icon while parts compile:
+        // 0.6.0 crashed loading with a placeholder there). Parts with a module from such code keep a stock icon.
+        static readonly HashSet<Assembly> touchingAssemblies = new HashSet<Assembly>();
+        static readonly HashSet<Type> touchingTypes = new HashSet<Type>();
+        public static int KeptForMods;
+
+        static void ScanForIconReaders()
+        {
+            var sw = Stopwatch.StartNew();
+            var field = typeof(AvailablePart).GetField("iconPrefab");
+            var stock = typeof(Part).Assembly;
+            var own = typeof(LazyIcons).Assembly;
+            var assemblies = AssemblyLoader.loadedAssemblies.Select(a => a.assembly).Where(a => a != null && a != own).Distinct().ToList();
+            if (!assemblies.Contains(stock)) assemblies.Add(stock);
+            foreach (var asm in assemblies)
+            {
+                if (asm.GetName().Name == "0Harmony") continue;
+                foreach (var t in ReadersIn(asm, field))
+                {
+                    if (asm != stock) { touchingAssemblies.Add(asm); break; }
+                    var outer = t;
+                    while (outer.DeclaringType != null) outer = outer.DeclaringType;   // compiler-made nested types
+                    touchingTypes.Add(outer);
+                }
+            }
+            // A module may call a helper library that touches the icon: flag assemblies that reference a flagged one.
+            bool grew = true;
+            while (grew)
+            {
+                grew = false;
+                foreach (var asm in assemblies)
+                {
+                    if (asm == stock || touchingAssemblies.Contains(asm)) continue;
+                    AssemblyName[] refs;
+                    try { refs = asm.GetReferencedAssemblies(); } catch { continue; }
+                    if (refs.Any(r => touchingAssemblies.Any(f => f.GetName().Name == r.Name))) { touchingAssemblies.Add(asm); grew = true; }
+                }
+            }
+            Log.Info($"Deferred icons: icon-touching code found in {touchingAssemblies.Count} mod assemblies " +
+                     $"({string.Join(", ", touchingAssemblies.Select(a => a.GetName().Name).OrderBy(n => n).ToArray())}) and " +
+                     $"{touchingTypes.Count} stock types ({sw.ElapsedMilliseconds} ms); their parts keep stock icons.");
+        }
+
+        static IEnumerable<Type> ReadersIn(Assembly asm, FieldInfo field)
+        {
+            Type[] types;
+            try { types = asm.GetTypes(); } catch (ReflectionTypeLoadException e) { types = e.Types.Where(t => t != null).ToArray(); } catch { yield break; }
+            const BindingFlags F = BindingFlags.DeclaredOnly | BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+            foreach (var t in types)
+            {
+                MethodBase[] methods;
+                try { methods = t.GetMethods(F).Cast<MethodBase>().Concat(t.GetConstructors(F)).ToArray(); } catch { continue; }
+                bool hit = false;
+                foreach (var m in methods)
+                {
+                    byte[] il;
+                    try { il = m.GetMethodBody()?.GetILAsByteArray(); } catch { continue; }
+                    if (il == null) continue;
+                    for (int i = 0; i + 4 < il.Length && !hit; i++)
+                    {
+                        if (il[i] < 0x7B || il[i] > 0x7D) continue;   // ldfld, ldflda, stfld
+                        int token = BitConverter.ToInt32(il, i + 1);
+                        int table = token >> 24;
+                        if (table != 0x04 && table != 0x0A) continue;  // FieldDef, MemberRef
+                        FieldInfo f;
+                        try { f = m.Module.ResolveField(token); } catch { continue; }
+                        if (f == field) hit = true;
+                    }
+                    if (hit) break;
+                }
+                if (hit) yield return t;
+            }
+        }
+
+        static bool TouchedByMods(GameObject part)
+        {
+            foreach (var c in part.GetComponents<MonoBehaviour>())
+            {
+                if (c == null) continue;
+                var t = c.GetType();
+                if (touchingAssemblies.Contains(t.Assembly)) return true;
+                for (var b = t; b != null && b != typeof(MonoBehaviour); b = b.BaseType)
+                    if (touchingTypes.Contains(b)) return true;
+            }
+            return false;
         }
 
         public static bool Installed => installed;
@@ -51,6 +140,7 @@ namespace KSPOptimizer
             {
                 if (building || !Settings.Current.LazyIcons || HighLogic.LoadedScene != GameScenes.LOADING || newPart == null) return true;
                 if (HasIconOnly(newPart.transform)) return true;
+                if (TouchedByMods(newPart)) { KeptForMods++; return true; }
                 var holder = new GameObject(newPart.name + " icon");
                 holder.AddComponent<IconPlaceholder>();
                 holder.transform.parent = __instance.transform;
@@ -81,7 +171,7 @@ namespace KSPOptimizer
                 foreach (var ap in PartLoader.LoadedPartsList)
                     if (ap?.iconPrefab != null && ap.iconPrefab.GetComponent<IconPlaceholder>() != null && ap.partPrefab != null)
                         pending.Add(ap);
-                Log.Info($"Deferred icons: {pending.Count} to build ({deferred} skipped while loading).");
+                Log.Info($"Deferred icons: {pending.Count} to build ({deferred} skipped while loading, {KeptForMods} built normally for mods that use icons).");
                 deferred = 0;
             }
             work.Reset(); work.Start();
