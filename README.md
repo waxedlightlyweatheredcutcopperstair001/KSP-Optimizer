@@ -10,6 +10,7 @@ items were dropped): `../Performance Findings.md` next to this repository.
 | `src/Ksp/Optimizer.cs` | The add-on: start-up at the first main menu, toolbar button, once-a-second work, per-scene summary |
 | `src/Ksp/FrameTimer.cs` | Begin/end markers inserted round Unity player-loop systems (`PlayerLoop.SetPlayerLoop`); removes only its own |
 | `src/Ksp/Fixes.cs` | `Portraits` (Kerbal.updIntervalYield), `DeltaVCap` (Harmony prefix on VesselDeltaV.CheckDirtyAndRun), `CollisionReuse`, `HeapReserve` |
+| `src/Ksp/ProfilerCapture.cs` | Development player only: `Profiler.enableBinaryLog` capture to `PluginData/Profiles/*.raw` |
 | `src/Ksp/Diagnostics.cs` | `TextureAuditor` and the diagnostics line |
 | `src/Ksp/MainWindow.cs`, `Style.cs`, `Settings.cs`, `HarmonyBridge.cs`, `Log.cs` | Window (shared dark/orange theme), settings, Harmony by reflection, `[KSPO]` log tag |
 | `tests/` | Console tests for `src/Core` |

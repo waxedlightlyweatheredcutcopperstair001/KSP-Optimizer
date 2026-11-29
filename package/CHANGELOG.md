@@ -1,5 +1,11 @@
 # KSP Optimizer changelog
 
+## 0.2.0
+
+- Profiler capture: with Unity's development player swapped in, a "Record 10 s" button writes a Unity Profiler
+  capture to `PluginData/Profiles/` for the editor's profiler to load. The live editor connection went blank after
+  the main menu; this doesn't use it.
+
 ## 0.1.0
 
 First version.

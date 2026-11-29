@@ -68,6 +68,7 @@ namespace KSPOptimizer
             FrameSection();
             MemorySection();
             FixesSection();
+            if (ProfilerCapture.Available) ProfilerSection();
             TextureSection();
             GUILayout.EndVertical();
             if (Event.current.type == EventType.Repaint) contentH = GUILayoutUtility.GetLastRect().height + 6;
@@ -179,6 +180,24 @@ namespace KSPOptimizer
             if (value) extra?.Invoke();
             GUILayout.FlexibleSpace();
             GUILayout.EndHorizontal();
+        }
+
+        // ---------------- Profiler capture (development player only) ----------------
+
+        void ProfilerSection()
+        {
+            GUILayout.Label("Profiler capture", Style.Section);
+            GUILayout.BeginHorizontal();
+            if (ProfilerCapture.Recording)
+            {
+                if (GUILayout.Button("Stop", Style.On, GUILayout.Width(100))) ProfilerCapture.Stop();
+                GUILayout.Label("Recording...", Style.Small);
+            }
+            else if (GUILayout.Button("Record 10 s", GUILayout.Width(100))) ProfilerCapture.Start(10);
+            GUILayout.FlexibleSpace();
+            GUILayout.EndHorizontal();
+            Hint("Close the Unity profiler's live connection first. Open the file with the profiler's Load button." +
+                 (ProfilerCapture.Last.Length > 0 ? " Last: " + ProfilerCapture.Last : " Saved in GameData/KSPOptimizer/PluginData/Profiles."));
         }
 
         // ---------------- Textures ----------------
