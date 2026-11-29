@@ -1,4 +1,4 @@
-# KSP Optimizer 0.2.2
+# KSP Optimizer 0.2.3
 
 A frame-time readout and a few low-risk performance fixes for KSP 1.12.5. It's built to sit next to
 KSPCommunityFixes (which already fixes most of the well-known stock problems) without redoing or fighting it, and

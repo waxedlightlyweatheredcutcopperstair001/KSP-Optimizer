@@ -1,5 +1,11 @@
 # KSP Optimizer changelog
 
+## 0.2.3
+
+- The Profiler capture section is always shown. It says whether this KSP looks like Unity's development player,
+  and after a capture whether a file was actually written and how big it is. The start-up line in KSP.log logs both
+  development-player checks (the section stayed hidden on the user's machine).
+
 ## 0.2.2
 
 - Fixed the mod not starting (no toolbar button) on Unity's development player: the settings path was read while

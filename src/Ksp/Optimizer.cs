@@ -79,7 +79,7 @@ namespace KSPOptimizer
             Step("collision reuse", CollisionReuse.Apply);
             Step("heap headroom", HeapReserve.Apply);
             Step("texture audit", TextureAuditor.Run);
-            Log.Info($"Started{(Debug.isDebugBuild ? " (development player: profiler capture available)" : "")}.");
+            Log.Info($"Started (development player: isDebugBuild {Debug.isDebugBuild}, Profiler.supported {UnityEngine.Profiling.Profiler.supported}).");
         }
 
         /// <summary>One start-up step; a failure is logged and the others still run.</summary>
