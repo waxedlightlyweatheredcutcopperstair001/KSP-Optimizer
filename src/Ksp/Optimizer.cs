@@ -27,7 +27,7 @@ namespace KSPOptimizer
         static readonly CultureInfo C = CultureInfo.InvariantCulture;
         static readonly string[] Short = { "physics", "physics scripts", "update", "late update", "UI canvases", "rendering", "present/GPU", "other" };
 
-        readonly MainWindow window = new MainWindow();
+        MainWindow window;   // made in Awake: Unity forbids Application.dataPath (settings path) in a constructor
         ApplicationLauncherButton button;
         Texture2D icon;
         bool started, locked, buttonLogged;
@@ -41,6 +41,7 @@ namespace KSPOptimizer
             if (Instance != null) { Destroy(gameObject); return; }
             Instance = this;
             DontDestroyOnLoad(gameObject);
+            window = new MainWindow();
             Log.Info($"KSP Optimizer {Version}. Settings: {Settings.Current}.");
             GameEvents.onLevelWasLoadedGUIReady.Add(OnSceneReady);
             GameEvents.onGameSceneLoadRequested.Add(OnSceneLeaving);
@@ -138,7 +139,7 @@ namespace KSPOptimizer
 
         void OnGUI()
         {
-            if (!window.Visible) { Unlock(); return; }
+            if (window == null || !window.Visible) { Unlock(); return; }
             window.Draw();
             // Keep clicks and scrolling on the window from reaching the game.
             var mouse = new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y);
@@ -161,6 +162,7 @@ namespace KSPOptimizer
 
         internal void SetVisible(bool on)
         {
+            if (window == null) return;
             window.Visible = on;
             if (!on) Unlock();
             if (button != null)
@@ -178,7 +180,7 @@ namespace KSPOptimizer
                 button = ApplicationLauncher.Instance.AddModApplication(() => SetVisible(true), () => SetVisible(false), null, null, null, null,
                     ApplicationLauncher.AppScenes.SPACECENTER | ApplicationLauncher.AppScenes.FLIGHT | ApplicationLauncher.AppScenes.MAPVIEW |
                     ApplicationLauncher.AppScenes.VAB | ApplicationLauncher.AppScenes.SPH | ApplicationLauncher.AppScenes.TRACKSTATION, icon);
-                if (window.Visible) button.SetTrue(false);
+                if (window != null && window.Visible) button.SetTrue(false);
                 if (!buttonLogged) { buttonLogged = true; Log.Info($"Toolbar button added ({HighLogic.LoadedScene})."); }
             }
             catch (Exception e) { Log.Error("Couldn't add the toolbar button: " + e); }

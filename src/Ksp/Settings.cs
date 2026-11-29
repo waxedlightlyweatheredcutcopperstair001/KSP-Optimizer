@@ -17,7 +17,9 @@ namespace KSPOptimizer
         public bool ReuseCollisions;            // Physics.reuseCollisionCallbacks (off by default: the user's choice)
         public Vector2 WindowPos = new Vector2(-1, -1);
 
-        public static readonly string Folder = Path.Combine(KSPUtil.ApplicationRootPath, "GameData", "KSPOptimizer", "PluginData");
+        // A property, not a static field: KSPUtil.ApplicationRootPath reads Application.dataPath, which a development
+        // player refuses during a MonoBehaviour's construction (0.2.0/0.2.1 failed to start there).
+        public static string Folder => Path.Combine(KSPUtil.ApplicationRootPath, "GameData", "KSPOptimizer", "PluginData");
         static string FilePath => Path.Combine(Folder, "settings.cfg");
 
         static Settings current;

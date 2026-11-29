@@ -1,5 +1,10 @@
 # KSP Optimizer changelog
 
+## 0.2.2
+
+- Fixed the mod not starting (no toolbar button) on Unity's development player: the settings path was read while
+  Unity was still constructing the add-on, which a development player refuses.
+
 ## 0.2.1
 
 - Fixed: every scene change switched the Unity profiler off on the development player, even when no capture was
