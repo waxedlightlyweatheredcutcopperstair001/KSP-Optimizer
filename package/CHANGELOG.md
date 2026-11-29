@@ -1,5 +1,14 @@
 # KSP Optimizer changelog
 
+## 0.6.0
+
+- Shadow budget (off by default): caps shadow distance and cascades in flight and at the space centre, and can
+  keep shadows on the brightest sun only. Applied before each camera renders, after stock/Scatterer/Kopernicus.
+- Deferred icons (on by default): part icons built at the main menu, in the background, instead of during loading;
+  finished at once when you leave the main menu.
+- Render census: light intensity, shadow strength and names, how many lights really render shadows, and the
+  shadow distance/cascades history (also logged when they change).
+
 ## 0.5.0
 
 - Distant objects: unloaded asteroids, unknown objects and debris far from your craft update 1 physics step in 10

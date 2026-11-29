@@ -1,4 +1,4 @@
-# KSP Optimizer 0.5.0
+# KSP Optimizer 0.6.0
 
 A frame-time readout and a few low-risk performance fixes for KSP 1.12.5. It's built to sit next to
 KSPCommunityFixes (which already fixes most of the well-known stock problems) without redoing or fighting it, and
@@ -24,6 +24,13 @@ without it.
     of game time (so high time warp is as stock). Never your craft, your target or what the map is focused on.
   - *Part cache backup*: keeps a copy of KSP's `PartDatabase.cfg` (the drag-cube cache) and puts it back if it's
     missing at start-up, so KSP doesn't spend ~45 s re-rendering every part's drag cubes.
+  - *Shadow budget* (off by default; changes how shadows look): in flight and at the space centre, caps the shadow
+    distance (default 10 km; Scatterer sets 50 km) and cascades (default 2; stock sets 4), and optionally leaves
+    shadows on only the brightest sun (other stars' and lamps' shadows off). Applied just before each camera
+    renders, because stock, Scatterer and Kopernicus set these themselves.
+  - *Deferred icons* (on by default): part icons are built at the main menu instead of during loading (~7 s);
+    whatever is left is finished when you leave the main menu, before any icon is shown. Parts with icon-only
+    geometry are built as usual.
   - *Reuse collisions* (off by default, experimental): Unity reuses one collision object instead of allocating one
     per contact per physics step. A mod that keeps collision data after the event could misbehave.
   - *Frame timer*: the readout itself (about 25 timer reads per frame).
@@ -35,8 +42,8 @@ without it.
   then writes a text report per mod, method and camera to `PluginData/Profiles/DeepTiming-*.txt`. The game pauses a
   few seconds as it starts and ends; nothing is left patched afterwards.
   *Render census*: what the cameras draw, grouped by mod (renderers, materials, shadow casters, vertices), the
-  cameras and their command buffers, the lights, and which mods' code changes quality settings such as the pixel
-  light count. *Load timing* (on by default): times each mod's add-ons, every part and every part-module type while
+  cameras and their command buffers, the lights (with intensity and which really render shadows), the history of
+  the shadow and pixel-light settings, and which mods' code changes quality settings. *Load timing* (on by default): times each mod's add-ons, every part and every part-module type while
   KSP loads; report in `PluginData/LoadTiming.txt`.
 
 Settings are saved in `PluginData/settings.cfg`.

@@ -48,6 +48,7 @@ namespace KSPOptimizer
             // Loading-time work has to start here, before parts are compiled.
             Diagnostics.WatchPixelLights("start-up");
             if (Settings.Current.PartCacheGuard) Step("part cache check", PartDatabaseGuard.RestoreIfMissing);
+            Step("deferred icons", LazyIcons.Install);
             Step("load timing", LoadTiming.Start);
             GameEvents.onLevelWasLoadedGUIReady.Add(OnSceneReady);
             GameEvents.onGameSceneLoadRequested.Add(OnSceneLeaving);
@@ -86,6 +87,7 @@ namespace KSPOptimizer
             if (Settings.Current.FrameTimer) Step("frame timer", FrameTimer.Install);
             Step("delta-V cap", DeltaVCap.Install);
             Step("distant objects", DistantThrottle.Install);
+            Step("shadow budget", ShadowBudget.Install);
             Step("collision reuse", CollisionReuse.Apply);
             Step("heap headroom", HeapReserve.Apply);
             Step("texture audit", TextureAuditor.Run);
@@ -104,6 +106,9 @@ namespace KSPOptimizer
             Unlock();
             DeepTiming.EndNow();
             DistantThrottle.Clear();
+            ShadowBudget.Reset();
+            // Icons must be complete before any scene that shows them.
+            Step("deferred icons (finish)", () => LazyIcons.Work(0));
             if (!started || !FrameTimer.Installed) return;
             var st = FrameTimer.Stats;
             float secs = Time.realtimeSinceStartup - sceneStart;
@@ -131,6 +136,7 @@ namespace KSPOptimizer
                 sceneStart = Time.realtimeSinceStartup;
             }
             DeepTiming.Tick();
+            LazyIcons.Work(8);
             float now = Time.realtimeSinceStartup;
             if (now < nextTick) return;
             float dt = nextTick > 0 ? now - (nextTick - 1f) : 1f;
@@ -138,6 +144,7 @@ namespace KSPOptimizer
 
             Portraits.Tick();
             DistantThrottle.Refresh();
+            ShadowBudget.Tick();
             Diagnostics.WatchPixelLights(HighLogic.LoadedScene.ToString());
             DistantSkippedPerSecond = (DistantThrottle.Skipped - distantSkipped) / Math.Max(dt, 0.1f);
             distantSkipped = DistantThrottle.Skipped;

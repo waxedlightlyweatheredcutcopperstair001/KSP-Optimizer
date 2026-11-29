@@ -94,11 +94,12 @@ namespace KSPOptimizer
             const BindingFlags F = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
             ok += Patch(typeof(AddonLoader).GetMethod("StartAddon", F), M(nameof(AddonPrefix)), fin);
             ok += Patch(typeof(PartLoader).GetMethod("ParsePart", F), M(nameof(PartPrefix)), fin);
-            ok += Patch(typeof(PartLoader).GetMethod("CreatePartIcon", F), M(nameof(IconPrefix)), fin);
+            // With deferred icons on, the icon method is skipped during loading (a second prefix there would unbalance the timer).
+            if (!Settings.Current.LazyIcons) ok += Patch(typeof(PartLoader).GetMethod("CreatePartIcon", F), M(nameof(IconPrefix)), fin);
             ok += Patch(typeof(Part).GetMethod("AddModule", F, null, new[] { typeof(ConfigNode), typeof(bool) }, null), M(nameof(AddModulePrefix)), fin);
             ok += Patch(typeof(PartModule).GetMethod("Load", F, null, new[] { typeof(ConfigNode) }, null), M(nameof(ModuleLoadPrefix)), fin);
             Active = ok > 0;
-            Log.Info($"Load timing on: {ok} of 5 loading steps timed.");
+            Log.Info($"Load timing on: {ok} of {(Settings.Current.LazyIcons ? 4 : 5)} loading steps timed.");
         }
 
         static MethodInfo M(string n) => typeof(LoadTiming).GetMethod(n, BindingFlags.NonPublic | BindingFlags.Static);

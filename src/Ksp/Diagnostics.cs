@@ -63,10 +63,27 @@ namespace KSPOptimizer
 
         /// <summary>QualitySettings.pixelLightCount at start-up and each change since (polled), to see who raises it.</summary>
         public static string PixelLightHistory = "";
+
+        /// <summary>Shadow distance and cascades at start-up and each change (as set by stock/mods; the shadow budget's own caps excluded).</summary>
+        static void WatchShadows(string when)
+        {
+            float d = ShadowBudget.ObservedDistance >= 0 && Settings.Current.ShadowBudget ? ShadowBudget.ObservedDistance : QualitySettings.shadowDistance;
+            int n = ShadowBudget.ObservedCascades >= 0 && Settings.Current.ShadowBudget ? ShadowBudget.ObservedCascades : QualitySettings.shadowCascades;
+            if (Math.Abs(d - lastShadowDistance) < 0.5f && n == lastShadowCascades) return;
+            string entry = $"{when} {d:0} m/{n}";
+            ShadowHistory = ShadowHistory.Length == 0 ? entry : ShadowHistory + " -> " + entry;
+            if (lastShadowCascades >= 0) Log.Info($"Shadows changed to {d:0} m, {n} cascades ({when}).");
+            lastShadowDistance = d; lastShadowCascades = n;
+        }
         static int lastPixelLights = -1;
+
+        public static string ShadowHistory = "";
+        static float lastShadowDistance = -1;
+        static int lastShadowCascades = -1;
 
         public static void WatchPixelLights(string when)
         {
+            WatchShadows(when);
             int v = QualitySettings.pixelLightCount;
             if (v == lastPixelLights) return;
             string entry = $"{when} {v}";

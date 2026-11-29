@@ -19,6 +19,11 @@ namespace KSPOptimizer
         public int DistantEvery = 10;           // 10 = 5 updates a second at 50 physics steps a second
         public bool PartCacheGuard = true;      // back up PartDatabase.cfg, restore it if missing
         public bool LoadTiming = true;          // time add-ons, parts and modules during loading
+        public bool LazyIcons = true;           // build part icons at the main menu instead of during loading
+        public bool ShadowBudget;               // cap shadows in flight/space centre (changes the look: off by default)
+        public float ShadowDistanceCap = 10000; // m
+        public int ShadowCascadesCap = 2;       // 1, 2 or 4
+        public bool SunShadowsOnly = true;      // within the budget: only the brightest sun casts shadows
         public Vector2 WindowPos = new Vector2(-1, -1);
 
         // A property, not a static field: KSPUtil.ApplicationRootPath reads Application.dataPath, which a development
@@ -48,6 +53,11 @@ namespace KSPOptimizer
                 s.DistantEvery = (int)Num(n, "distantEvery", s.DistantEvery, 2, 50);
                 s.PartCacheGuard = Bool(n, "partCacheGuard", s.PartCacheGuard);
                 s.LoadTiming = Bool(n, "loadTiming", s.LoadTiming);
+                s.LazyIcons = Bool(n, "lazyIcons", s.LazyIcons);
+                s.ShadowBudget = Bool(n, "shadowBudget", s.ShadowBudget);
+                s.ShadowDistanceCap = (float)Num(n, "shadowDistanceCap", s.ShadowDistanceCap, 500, 100000);
+                s.ShadowCascadesCap = (int)Num(n, "shadowCascadesCap", s.ShadowCascadesCap, 1, 4);
+                s.SunShadowsOnly = Bool(n, "sunShadowsOnly", s.SunShadowsOnly);
                 s.WindowPos = new Vector2((float)Num(n, "windowX", -1, -1, 100000), (float)Num(n, "windowY", -1, -1, 100000));
             }
             catch (Exception e) { Log.Warn("Couldn't read settings (" + e.Message + "): using defaults."); }
@@ -70,6 +80,11 @@ namespace KSPOptimizer
                 n.AddValue("distantEvery", DistantEvery);
                 n.AddValue("partCacheGuard", PartCacheGuard);
                 n.AddValue("loadTiming", LoadTiming);
+                n.AddValue("lazyIcons", LazyIcons);
+                n.AddValue("shadowBudget", ShadowBudget);
+                n.AddValue("shadowDistanceCap", F(ShadowDistanceCap));
+                n.AddValue("shadowCascadesCap", ShadowCascadesCap);
+                n.AddValue("sunShadowsOnly", SunShadowsOnly);
                 n.AddValue("windowX", F(WindowPos.x));
                 n.AddValue("windowY", F(WindowPos.y));
                 var root = new ConfigNode();
@@ -84,7 +99,8 @@ namespace KSPOptimizer
             $"frame timer {On(FrameTimer)}, portraits {(PortraitThrottle ? F(PortraitHz) + "/s" : "stock")}, " +
             $"delta-V cap {(DeltaVCap ? F(DeltaVInterval) + " s" : "off")}, heap headroom {HeapHeadroomMb} MB, " +
             $"reuse collisions {On(ReuseCollisions)}, distant objects {(DistantThrottle ? "every " + DistantEvery : "off")}, " +
-            $"part cache guard {On(PartCacheGuard)}, load timing {On(LoadTiming)}";
+            $"part cache guard {On(PartCacheGuard)}, load timing {On(LoadTiming)}, deferred icons {On(LazyIcons)}, " +
+            $"shadow budget {(ShadowBudget ? $"{F(ShadowDistanceCap)} m/{ShadowCascadesCap} cascades{(SunShadowsOnly ? "/sun only" : "")}" : "off")}";
 
         static string On(bool b) => b ? "on" : "off";
         static string F(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);

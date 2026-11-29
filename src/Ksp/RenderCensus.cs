@@ -43,6 +43,12 @@ namespace KSPOptimizer
                               $"distance {QualitySettings.shadowDistance:0} m cascades {QualitySettings.shadowCascades}, AA {QualitySettings.antiAliasing}, " +
                               $"LOD bias {QualitySettings.lodBias}, texture limit {QualitySettings.masterTextureLimit}, vsync {QualitySettings.vSyncCount}.");
                 sb.AppendLine($"Pixel light count history: {Diagnostics.PixelLightHistory}");
+                sb.AppendLine($"Shadow distance/cascades history: {Diagnostics.ShadowHistory}");
+                sb.AppendLine(Settings.Current.ShadowBudget
+                    ? $"Shadow budget ON: distance cap {Settings.Current.ShadowDistanceCap:0} m, cascades cap {Settings.Current.ShadowCascadesCap}, " +
+                      $"before the cap: distance {ShadowBudget.ObservedDistance:0} m, cascades {ShadowBudget.ObservedCascades}; " +
+                      $"{ShadowBudget.LightsOff} lights' shadows off, sun kept: {ShadowBudget.Brightest}."
+                    : "Shadow budget off.");
                 sb.AppendLine();
 
                 int cascades = QualitySettings.shadows == ShadowQuality.Disable ? 0 : Math.Max(1, QualitySettings.shadowCascades);
@@ -81,9 +87,15 @@ namespace KSPOptimizer
                 sb.AppendLine();
 
                 var lights = UnityEngine.Object.FindObjectsOfType<Light>().Where(l => l != null && l.enabled && l.gameObject.activeInHierarchy).ToList();
-                sb.AppendLine($"Lights enabled: {lights.Count} (pixel lights allowed per object: {QualitySettings.pixelLightCount}).");
-                foreach (var l in lights.OrderByDescending(l => l.shadows != LightShadows.None).ThenByDescending(l => l.range).Take(40))
-                    sb.AppendLine(string.Format(C, "  {0,-11} range {1,9:0} shadows {2,-5} mode {3,-10} {4}", l.type, l.range, l.shadows, l.renderMode, GroupOf(l)));
+                var casting = lights.Where(l => l.shadows != LightShadows.None && l.intensity > 0 && l.shadowStrength > 0).ToList();
+                sb.AppendLine($"Lights enabled: {lights.Count} (pixel lights allowed per object: {QualitySettings.pixelLightCount}). " +
+                              $"Rendering shadows (shadows on, intensity > 0, strength > 0): {casting.Count} = " +
+                              string.Join(", ", casting.GroupBy(l => l.type).Select(g => $"{g.Count()} {g.Key}").ToArray()) +
+                              ". Each one renders its own shadow map (directional: one per cascade).");
+                sb.AppendLine(string.Format(C, "  {0,-11} {1,9} {2,9} {3,-5} {4,8} {5,-10} {6}", "Type", "Intensity", "Range", "Shad.", "Strength", "Mode", "Group / light"));
+                foreach (var l in lights.OrderByDescending(l => l.shadows != LightShadows.None && l.intensity > 0).ThenByDescending(l => l.intensity).ThenByDescending(l => l.range).Take(60))
+                    sb.AppendLine(string.Format(C, "  {0,-11} {1,9:0.###} {2,9:0} {3,-5} {4,8:0.##} {5,-10} {6} / {7}",
+                        l.type, l.intensity, l.range, l.shadows, l.shadowStrength, l.renderMode, GroupOf(l), l.name));
                 sb.AppendLine();
 
                 sb.AppendLine("Code that changes quality settings (IL scan of loaded assemblies):");

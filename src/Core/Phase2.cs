@@ -35,6 +35,24 @@ namespace KSPOptimizer.Core
         public static long Stagger(uint id, int every) => every <= 1 ? 0 : id % (uint)every;
     }
 
+    /// <summary>The shadow budget's caps.</summary>
+    public static class ShadowRule
+    {
+        /// <summary>Distance capped at <c>cap</c> metres (cap 0 or less = no cap).</summary>
+        public static float CapDistance(float distance, float cap) => cap > 0 && distance > cap ? cap : distance;
+
+        /// <summary>Cascades capped at 1, 2 or 4 (Unity's only values).</summary>
+        public static int CapCascades(int cascades, int cap)
+        {
+            if (cap <= 0 || cascades <= cap) return cascades;
+            return cap >= 4 ? 4 : cap >= 2 ? 2 : 1;
+        }
+
+        /// <summary>How bright a light is, to pick the sun that keeps shadows.</summary>
+        public static float Brightness(float intensity, float r, float g, float b)
+            => intensity <= 0 ? 0 : intensity * System.Math.Max(r, System.Math.Max(g, b));
+    }
+
     /// <summary>One timed thing during loading (an add-on, a part, a module type, part icons).</summary>
     public sealed class LoadRow
     {

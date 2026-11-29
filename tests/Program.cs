@@ -192,6 +192,16 @@ static class Program
         Check(rr.IndexOf("Parts: Squad", StringComparison.Ordinal) < rr.IndexOf("Object: Kerbin", StringComparison.Ordinal) && rr.Contains("TOTAL") && rr.Contains("480"), "groups by draws, with a total");
     }
 
+    static void ShadowTests()
+    {
+        Check(ShadowRule.CapDistance(50000, 10000) == 10000 && ShadowRule.CapDistance(5000, 10000) == 5000, "distance capped, never raised");
+        Check(ShadowRule.CapDistance(50000, 0) == 50000, "cap 0 = no cap");
+        Check(ShadowRule.CapCascades(4, 2) == 2 && ShadowRule.CapCascades(4, 1) == 1 && ShadowRule.CapCascades(2, 4) == 2, "cascades capped, never raised");
+        Check(ShadowRule.CapCascades(4, 3) == 2 && ShadowRule.CapCascades(4, 0) == 4, "only Unity's 1, 2, 4; cap 0 = none");
+        Check(ShadowRule.Brightness(1.2f, 1f, 0.9f, 0.8f) > ShadowRule.Brightness(1f, 1f, 1f, 1f), "brightness = intensity x strongest colour channel");
+        Check(ShadowRule.Brightness(0f, 1, 1, 1) == 0 && ShadowRule.Brightness(-1f, 1, 1, 1) == 0, "dark lights are 0");
+    }
+
     static int Main()
     {
         FrameStatsTests();
@@ -201,6 +211,7 @@ static class Program
         TextureReportTests();
         DeepReportTests();
         Phase2Tests();
+        ShadowTests();
         Console.WriteLine($"{passed} passed, {failed} failed");
         return failed == 0 ? 0 : 1;
     }
