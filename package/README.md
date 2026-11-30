@@ -1,4 +1,4 @@
-# KSP Optimizer 0.8.0
+# KSP Optimizer 1.0.0
 
 A frame-time readout and a few low-risk performance fixes for KSP 1.12.5. It's built to sit next to
 KSPCommunityFixes (which already fixes most of the well-known stock problems) without redoing or fighting it, and
@@ -19,9 +19,11 @@ without it.
     changes still update straight away; the editor is unchanged.
   - *Heap headroom*: keeps free room in the managed heap (default 1024 MB), so garbage collection runs less often.
     Applied once at the main menu.
-  - *Distant objects*: unloaded asteroids, unknown objects and debris far from your craft (over 4x their load
-    range, at least 500 km) update 1 physics step in 10 instead of every step, staggered, and at least every 10 s
-    of game time (so high time warp is as stock). Never your craft, your target or what the map is focused on.
+  - *Distant objects*: for unloaded asteroids, unknown objects and debris far from your craft (over 4x their load
+    range, at least 500 km), KSP's per-step and per-frame vessel bookkeeping (position from the orbit, physics stats,
+    kill and load checks) runs 1 step in 10 instead of every step, staggered, and at least every 10 s of game time.
+    Their orbits (and sphere-of-influence changes) are still updated every step. Never your craft, your target or
+    what the map is focused on.
   - *Shadow budget* (off by default; changes how shadows look): in flight and at the space centre, caps the shadow
     distance (default 10 km; Scatterer sets 50 km) and cascades (default 2; stock sets 4), and optionally leaves
     shadows only on the main sun for each part of the scene (your surroundings, the distant planets, the IVA):
@@ -29,7 +31,9 @@ without it.
     renders, because stock, Scatterer and Kopernicus set these themselves.
   - *Enclosed parts* (on by default): parts entirely inside a closed cargo bay, service bay or fairing aren't drawn
     (nor their shadows) while the camera is outside it. "Entirely" is checked against the bay's own meshes, so a part
-    sticking out of the doors stays visible; the moment the doors start to open, everything is drawn again.
+    sticking out of the doors stays visible; the moment the doors start to open, everything is drawn again. The
+    check uses the bay's bounding box, so a part clipped through a curved hull (Mk2/Mk3, fairings) can be hidden
+    where stock would show the clipped piece.
   - *Small part shadows off* (off by default; changes the look a little): parts smaller than a size you set (default
     0.75 m) cast no shadows, which saves a draw per renderer per shadow cascade.
   - *Deferred icons* (on by default): part icons are built at the main menu instead of during loading (~7 s);

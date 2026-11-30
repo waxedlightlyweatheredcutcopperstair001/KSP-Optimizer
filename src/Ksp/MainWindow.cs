@@ -178,7 +178,7 @@ namespace KSPOptimizer
                 GUILayout.Label(km.ToString("0", C) + " km", Style.Small, GUILayout.Width(60));
             });
             if (budget && !s.ShadowBudget) ShadowBudget.TurnedOff();
-            if (s.ShadowBudget)
+            if (budget)
             {
                 GUILayout.BeginHorizontal();
                 GUILayout.Label("", GUILayout.Width(LabelW));
@@ -258,12 +258,15 @@ namespace KSPOptimizer
         {
             GUILayout.BeginHorizontal();
             GUILayout.Label(label, GUILayout.Width(LabelW));
+            // Extra controls follow the state before this click: adding controls in the middle of an event's pass makes
+            // IMGUI's layout throw (the Layout pass counted fewer controls). They appear on the next pass.
+            bool shown = value;
             if (GUILayout.Button(value ? "On" : "Off", value ? Style.On : GUI.skin.button, GUILayout.Width(48)))
             {
                 value = !value;
                 Settings.Current.Save();
             }
-            if (value) extra?.Invoke();
+            if (shown) extra?.Invoke();
             GUILayout.FlexibleSpace();
             GUILayout.EndHorizontal();
         }
@@ -300,8 +303,9 @@ namespace KSPOptimizer
         void DebugSection()
         {
             GUILayout.Space(6);
+            bool open = debugOpen || DeepTiming.Recording;   // as before the click (see Toggle)
             if (GUILayout.Button(debugOpen ? "Hide debug" : "Show debug", Style.Link)) debugOpen = !debugOpen;
-            if (!debugOpen && !DeepTiming.Recording) return;
+            if (!open) return;
             GUILayout.BeginHorizontal();
             GUILayout.Label("Deep timing", GUILayout.Width(LabelW));
             if (DeepTiming.Recording) GUILayout.Label("Recording...", Style.Small);

@@ -11,7 +11,7 @@ items were dropped): `../Performance Findings.md` next to this repository.
 | `src/Ksp/FrameTimer.cs` | Begin/end markers inserted round Unity player-loop systems (`PlayerLoop.SetPlayerLoop`); removes only its own |
 | `src/Ksp/Fixes.cs` | `Portraits` (Kerbal.updIntervalYield), `DeltaVCap` (Harmony prefix on VesselDeltaV.CheckDirtyAndRun), `CollisionReuse`, `HeapReserve` |
 | `src/Ksp/DeepTiming.cs` | Built-in profiler: Harmony prefix + finalizer (own ID `KSPOptimizer.DeepTiming`, all removed after) on live MonoBehaviours' Update/FixedUpdate/LateUpdate/OnGUI and PartModules' OnUpdate/OnFixedUpdate, exclusive time via a call stack, cameras via `Camera.onPreCull`/`onPostRender`; report from `Core/DeepReport` |
-| `src/Ksp/DistantThrottle.cs` | Harmony prefixes on `VesselPrecalculate.FixedUpdate` and `Vessel.Update`: unloaded SpaceObject/Debris/Unknown vessels beyond 4x load range (min 500 km) run 1 call in N, staggered, always after 10 s game time; rules in `Core/Phase2.cs` `ThrottleRule` |
+| `src/Ksp/DistantThrottle.cs` | Harmony prefixes on `VesselPrecalculate.FixedUpdate` and `Vessel.Update`: unloaded SpaceObject/Debris/Unknown vessels beyond 4x load range (min 500 km) run 1 call in N, staggered, always after 10 s game time (orbits still update every step: `OrbitDriver.FixedUpdate` does it when `MainPhysics` didn't queue it); rules in `Core/Phase2.cs` `ThrottleRule` |
 | `src/Ksp/LoadTiming.cs` | `LoadTiming` (own Harmony ID; `AddonLoader.StartAddon`, `PartLoader.ParsePart`/`CreatePartIcon`, `Part.AddModule`, `PartModule.Load`; started in `Optimizer.Awake` at Instantly, removed at the main menu) |
 | `src/Ksp/RenderCensus.cs` | Visible renderers by mod, cameras, lights, and an IL scan for `QualitySettings` setters |
 | `src/Ksp/ShadowBudget.cs` | Opt-in caps on `QualitySettings.shadowDistance`/`shadowCascades` in `Camera.onPreCull` (flight, space centre); shadows off on directional lights a brighter one already covers (per culling mask: local, scaled, IVA suns kept; `ShadowRule.KeepByCoverage`), and on lamps (restored on off/scene change) |
@@ -37,6 +37,9 @@ The older features bind Harmony by reflection (`HarmonyBridge`); the Hyperdrive 
 (2.2.1, as HarmonyKSP; not packaged). Without HarmonyKSP every Harmony-based feature is off and the rest works.
 
 ## Rules
+
+- IMGUI: controls that depend on a toggle follow its state from before the click (`MainWindow.Toggle`), or the
+  layout pass and the event pass see different control counts and Unity throws.
 
 - `PartDatabase.cfg` going missing after a mod change is ModuleManager's doing (it deletes it when patches change):
   never restore it (0.5.0-0.6.1 did; removed).

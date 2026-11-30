@@ -61,6 +61,8 @@ namespace KSPOptimizer
             foreach (var asm in assemblies)
             {
                 if (asm.GetName().Name == "0Harmony") continue;
+                // KSPCF reads iconPrefab only when its loader copies the built-in parts, before any part is compiled.
+                if (asm.GetName().Name == "KSPCommunityFixes") continue;
                 foreach (var t in ReadersIn(asm, field))
                 {
                     if (asm != stock) { touchingAssemblies.Add(asm); break; }
@@ -212,7 +214,8 @@ namespace KSPOptimizer
                     if (!finder.ContainsKey(icon)) finder[icon] = ap;
                 }
                 iconRenderers?.SetValue(ap, null);
-                UnityEngine.Object.Destroy(placeholder);
+                // Not destroyed: a mod that kept a reference to it (at the main menu, say) gets an empty object, not an
+                // exception. It's an empty, inactive GameObject.
                 Built++;
             }
             catch (Exception e)

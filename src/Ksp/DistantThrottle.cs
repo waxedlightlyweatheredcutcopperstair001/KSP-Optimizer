@@ -9,11 +9,12 @@ namespace KSPOptimizer
     /// <summary>
     /// Distant objects: KSP updates every vessel every physics step and every frame, loaded or not. For unloaded
     /// space objects, debris and unknown vessels far from the active vessel, Harmony prefixes let
-    /// VesselPrecalculate.FixedUpdate (orbit position, physics stats, kill check) and Vessel.Update (load check, mission
-    /// time, module activation) run only every Nth call, staggered per vessel, and always after 10 s of game time
-    /// (so high time warp is stock). On rails everything they compute follows from the universal time, so a later run
-    /// catches up exactly. Never throttled: loaded vessels, the active vessel, the target, the map/tracking-station
-    /// focus, anything within 4x its load range (min 500 km) of the active vessel.
+    /// VesselPrecalculate.FixedUpdate (position/velocity from the orbit, physics stats, acceleration, kill check) and
+    /// Vessel.Update (load check, mission time, module activation, auto-clean) run only every Nth call, staggered per
+    /// vessel, and always after 10 s of game time. The orbit itself (and SOI changes) is still updated every step: on a
+    /// skipped step MainPhysics doesn't queue it, so OrbitDriver.FixedUpdate updates it on its own. Never throttled:
+    /// loaded vessels, the active vessel, the target, the map/tracking-station focus, anything within 4x its load range
+    /// (min 500 km) of the active vessel.
     /// </summary>
     internal static class DistantThrottle
     {

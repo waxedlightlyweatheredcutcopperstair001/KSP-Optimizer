@@ -110,6 +110,22 @@ namespace KSPOptimizer
             foreach (var p in hidden.Keys) if (p == null || !keep.Contains(p)) drop.Add(p);
             foreach (var p in drop) Show(p);
             foreach (var p in keep) if (!hidden.ContainsKey(p)) Hide(p);
+            if (now >= nextPrune) Prune(now);
+        }
+
+        static float nextPrune;
+        static readonly List<ModuleCargoBay> dropBays = new List<ModuleCargoBay>();
+
+        /// <summary>Every 10 s: forget destroyed parts and bays.</summary>
+        static void Prune(float now)
+        {
+            nextPrune = now + 10f;
+            drop.Clear();
+            foreach (var p in containment.Keys) if (p == null) drop.Add(p);
+            foreach (var p in drop) containment.Remove(p);
+            dropBays.Clear();
+            foreach (var b in bays.Keys) if (b == null) dropBays.Add(b);
+            foreach (var b in dropBays) bays.Remove(b);
         }
 
         static bool ShouldHide(Part p, Vector3 cam, float now)

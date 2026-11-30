@@ -318,7 +318,7 @@ namespace KSPOptimizer.Ported
                    || m.IndexOf("returned 1176", StringComparison.Ordinal) >= 0 || m.IndexOf("returned 32.", StringComparison.Ordinal) >= 0;
         }
 
-        static Exception SaveFinalizer(ConfigNode __instance, string fileFullName, string header, Exception __exception)
+        static Exception SaveFinalizer(ConfigNode __instance, string fileFullName, string header, Exception __exception, ref bool __result)
         {
             if (!(__exception is IOException io) || depth > 0 || __instance == null || !Held(io)) return __exception;
             for (int attempt = 1; attempt <= 5; attempt++)
@@ -327,7 +327,7 @@ namespace KSPOptimizer.Ported
                 depth++;
                 try
                 {
-                    __instance.Save(fileFullName, header);
+                    __result = __instance.Save(fileFullName, header);   // Save returns bool: callers see the retry's result
                     Log.Info($"SaveRetry: {Path.GetFileName(fileFullName)} written at attempt {attempt + 1} (held by another program: {io.Message}).");
                     return null;
                 }

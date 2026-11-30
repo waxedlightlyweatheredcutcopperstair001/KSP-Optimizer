@@ -1,5 +1,18 @@
 # KSP Optimizer changelog
 
+## 1.0.0
+
+First full version. Fixes from a code review of everything up to 0.8.0:
+- Save retry: a write that succeeded on a retry now reports success to the caller (it returned false).
+- Window: turning on a feature with extra controls (shadow budget, distant objects, portraits, delta-V cap, small
+  part shadows, Show debug) no longer makes IMGUI log a layout error on the click; the controls appear a frame later.
+- Deferred icons: KSPCommunityFixes is no longer treated as a mod that reads part icons (it only does so while copying
+  the built-in parts, before any part is compiled), so parts with its modules get deferred icons too; placeholder icons
+  are no longer destroyed once replaced, so a mod that kept a reference gets an empty object instead of an error.
+- Enclosed parts: destroyed parts and bays are forgotten every 10 s.
+- Documentation: distant objects keep their orbits updated every step (only the vessel bookkeeping is throttled);
+  enclosed parts use the bay's bounding box.
+
 ## 0.8.0
 
 - Enclosed parts (on by default): parts entirely inside a closed cargo bay, service bay or fairing aren't drawn while
