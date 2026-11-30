@@ -47,7 +47,7 @@ namespace KSPOptimizer
             Log.Info($"KSP Optimizer {Version}. Settings: {Settings.Current}.");
             // Loading-time work has to start here, before parts are compiled.
             Diagnostics.WatchPixelLights("start-up");
-            if (Settings.Current.PartCacheGuard) Step("part cache check", PartDatabaseGuard.RestoreIfMissing);
+            Step("old part cache backup", PartCacheCleanup.Run);
             Step("deferred icons", LazyIcons.Install);
             Step("load timing", LoadTiming.Start);
             GameEvents.onLevelWasLoadedGUIReady.Add(OnSceneReady);
@@ -82,7 +82,6 @@ namespace KSPOptimizer
             if (started) return;
             started = true;
             Step("load timing report", LoadTiming.Finish);
-            if (Settings.Current.PartCacheGuard) Step("part cache backup", PartDatabaseGuard.BackUp);
             Step("diagnostics", Diagnostics.LogOnce);
             if (Settings.Current.FrameTimer) Step("frame timer", FrameTimer.Install);
             Step("delta-V cap", DeltaVCap.Install);

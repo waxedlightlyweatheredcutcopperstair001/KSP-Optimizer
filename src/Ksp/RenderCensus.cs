@@ -47,7 +47,7 @@ namespace KSPOptimizer
                 sb.AppendLine(Settings.Current.ShadowBudget
                     ? $"Shadow budget ON: distance cap {Settings.Current.ShadowDistanceCap:0} m, cascades cap {Settings.Current.ShadowCascadesCap}, " +
                       $"before the cap: distance {ShadowBudget.ObservedDistance:0} m, cascades {ShadowBudget.ObservedCascades}; " +
-                      $"{ShadowBudget.LightsOff} lights' shadows off, sun kept: {ShadowBudget.Brightest}."
+                      $"{ShadowBudget.LightsOff} lights' shadows off, suns kept: {ShadowBudget.Brightest}."
                     : "Shadow budget off.");
                 sb.AppendLine();
 

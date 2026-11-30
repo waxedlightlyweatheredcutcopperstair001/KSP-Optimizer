@@ -48,6 +48,26 @@ namespace KSPOptimizer.Core
             return cap >= 4 ? 4 : cap >= 2 ? 2 : 1;
         }
 
+        /// <summary>
+        /// Which directional lights keep their shadows: brightest first, a light is kept if it lights a layer that no
+        /// brighter kept light already covers (so the local sun, the scaled-space sun and the IVA sun each keep theirs,
+        /// while extra stars lighting the same layers lose theirs). Returns the indices kept.
+        /// </summary>
+        public static List<int> KeepByCoverage(IList<float> brightness, IList<int> cullingMask)
+        {
+            var order = Enumerable.Range(0, brightness.Count).Where(i => brightness[i] > 0)
+                .OrderByDescending(i => brightness[i]).ThenBy(i => i).ToList();
+            var kept = new List<int>();
+            int covered = 0;
+            foreach (int i in order)
+            {
+                if ((cullingMask[i] & ~covered) == 0) continue;
+                kept.Add(i);
+                covered |= cullingMask[i];
+            }
+            return kept;
+        }
+
         /// <summary>How bright a light is, to pick the sun that keeps shadows.</summary>
         public static float Brightness(float intensity, float r, float g, float b)
             => intensity <= 0 ? 0 : intensity * System.Math.Max(r, System.Math.Max(g, b));

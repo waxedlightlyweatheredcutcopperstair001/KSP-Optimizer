@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using KSPOptimizer.Core;
 using UnityEngine;
 
@@ -6,8 +7,8 @@ namespace KSPOptimizer
 {
     /// <summary>
     /// Shadow budget (opt-in): in flight and at the space centre, caps QualitySettings.shadowDistance and
-    /// shadowCascades, and can leave shadows on only the brightest directional light (the sun you're near), turning
-    /// them off on other stars and on lamps. Stock (per quality level and in Sun.LateUpdate), Scatterer and Kopernicus
+    /// shadowCascades, and can leave shadows only on the brightest directional light for each set of layers (the local
+    /// sun, the scaled-space sun, the IVA sun), turning them off on other stars and on lamps. Stock (per quality level and in Sun.LateUpdate), Scatterer and Kopernicus
     /// set these every scene or frame, so the caps are applied in Camera.onPreCull, just before each camera renders.
     /// Lights get their own shadow mode back when the budget is turned off, the scene changes or they become the
     /// brightest. Changes how shadows look; off by default.
@@ -54,20 +55,23 @@ namespace KSPOptimizer
             scratch.Clear();
             foreach (var l in Object.FindObjectsOfType<Light>())
                 if (l != null && l.enabled && l.gameObject.activeInHierarchy) scratch.Add(l);
-            Light keep = null;
-            float best = 0;
+            // Directional lights that cast (or cast before we turned them off), brightest per set of layers kept.
+            var suns = new List<Light>();
+            var brightness = new List<float>();
+            var masks = new List<int>();
             foreach (var l in scratch)
             {
                 if (l.type != LightType.Directional) continue;
-                bool hadShadows = l.shadows != LightShadows.None || disabled.ContainsKey(l);
-                if (!hadShadows) continue;
-                float b = ShadowRule.Brightness(l.intensity, l.color.r, l.color.g, l.color.b);
-                if (b > best) { best = b; keep = l; }
+                if (l.shadows == LightShadows.None && !disabled.ContainsKey(l)) continue;
+                suns.Add(l);
+                brightness.Add(ShadowRule.Brightness(l.intensity, l.color.r, l.color.g, l.color.b));
+                masks.Add(l.cullingMask);
             }
-            Brightest = keep != null ? keep.name : "";
+            var keep = new HashSet<Light>(ShadowRule.KeepByCoverage(brightness, masks).Select(i => suns[i]));
+            Brightest = string.Join(", ", keep.Select(l => l.name).ToArray());
             foreach (var l in scratch)
             {
-                if (l == keep)
+                if (keep.Contains(l))
                 {
                     if (disabled.TryGetValue(l, out var mode)) { l.shadows = mode; disabled.Remove(l); }
                     continue;

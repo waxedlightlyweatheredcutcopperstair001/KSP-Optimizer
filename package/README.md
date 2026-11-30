@@ -1,4 +1,4 @@
-# KSP Optimizer 0.6.1
+# KSP Optimizer 0.6.2
 
 A frame-time readout and a few low-risk performance fixes for KSP 1.12.5. It's built to sit next to
 KSPCommunityFixes (which already fixes most of the well-known stock problems) without redoing or fighting it, and
@@ -22,11 +22,10 @@ without it.
   - *Distant objects*: unloaded asteroids, unknown objects and debris far from your craft (over 4x their load
     range, at least 500 km) update 1 physics step in 10 instead of every step, staggered, and at least every 10 s
     of game time (so high time warp is as stock). Never your craft, your target or what the map is focused on.
-  - *Part cache backup*: keeps a copy of KSP's `PartDatabase.cfg` (the drag-cube cache) and puts it back if it's
-    missing at start-up, so KSP doesn't spend ~45 s re-rendering every part's drag cubes.
   - *Shadow budget* (off by default; changes how shadows look): in flight and at the space centre, caps the shadow
     distance (default 10 km; Scatterer sets 50 km) and cascades (default 2; stock sets 4), and optionally leaves
-    shadows on only the brightest sun (other stars' and lamps' shadows off). Applied just before each camera
+    shadows only on the main sun for each part of the scene (your surroundings, the distant planets, the IVA):
+    other stars' and lamps' shadows off. Applied just before each camera
     renders, because stock, Scatterer and Kopernicus set these themselves.
   - *Deferred icons* (on by default): part icons are built at the main menu instead of during loading (~7 s);
     whatever is left is finished when you leave the main menu, before any icon is shown. Parts with icon-only

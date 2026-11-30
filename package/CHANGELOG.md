@@ -1,5 +1,14 @@
 # KSP Optimizer changelog
 
+## 0.6.2
+
+- Fixed the shadow budget's "sun only" keeping shadows on the scaled-space sun (which lights only distant planets)
+  and turning them off on the sun that lights your craft and the terrain (and the IVA sun). Now the brightest
+  shadowed sun is kept for each set of layers it lights; only extra stars and lamps lose their shadows.
+- Removed the part cache backup: `PartDatabase.cfg` goes missing because ModuleManager deletes it when its patches
+  change, so drag cubes are redone for parts whose configs may have changed. Restoring it could have brought back
+  stale drag cubes (it never did here: ModuleManager deleted it again). The old backup file is deleted.
+
 ## 0.6.1
 
 - Fixed loading failing with deferred icons on ("Part compilation ... Procedural Battery"): Procedural Parts edits a

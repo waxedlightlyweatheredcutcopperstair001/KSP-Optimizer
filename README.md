@@ -12,9 +12,9 @@ items were dropped): `../Performance Findings.md` next to this repository.
 | `src/Ksp/Fixes.cs` | `Portraits` (Kerbal.updIntervalYield), `DeltaVCap` (Harmony prefix on VesselDeltaV.CheckDirtyAndRun), `CollisionReuse`, `HeapReserve` |
 | `src/Ksp/DeepTiming.cs` | Built-in profiler: Harmony prefix + finalizer (own ID `KSPOptimizer.DeepTiming`, all removed after) on live MonoBehaviours' Update/FixedUpdate/LateUpdate/OnGUI and PartModules' OnUpdate/OnFixedUpdate, exclusive time via a call stack, cameras via `Camera.onPreCull`/`onPostRender`; report from `Core/DeepReport` |
 | `src/Ksp/DistantThrottle.cs` | Harmony prefixes on `VesselPrecalculate.FixedUpdate` and `Vessel.Update`: unloaded SpaceObject/Debris/Unknown vessels beyond 4x load range (min 500 km) run 1 call in N, staggered, always after 10 s game time; rules in `Core/Phase2.cs` `ThrottleRule` |
-| `src/Ksp/LoadTiming.cs` | `PartDatabaseGuard` (back up/restore `PartDatabase.cfg`) and `LoadTiming` (own Harmony ID; `AddonLoader.StartAddon`, `PartLoader.ParsePart`/`CreatePartIcon`, `Part.AddModule`, `PartModule.Load`; started in `Optimizer.Awake` at Instantly, removed at the main menu) |
+| `src/Ksp/LoadTiming.cs` | `LoadTiming` (own Harmony ID; `AddonLoader.StartAddon`, `PartLoader.ParsePart`/`CreatePartIcon`, `Part.AddModule`, `PartModule.Load`; started in `Optimizer.Awake` at Instantly, removed at the main menu) |
 | `src/Ksp/RenderCensus.cs` | Visible renderers by mod, cameras, lights, and an IL scan for `QualitySettings` setters |
-| `src/Ksp/ShadowBudget.cs` | Opt-in caps on `QualitySettings.shadowDistance`/`shadowCascades` in `Camera.onPreCull` (flight, space centre); shadows off on all but the brightest directional light (restored on off/scene change) |
+| `src/Ksp/ShadowBudget.cs` | Opt-in caps on `QualitySettings.shadowDistance`/`shadowCascades` in `Camera.onPreCull` (flight, space centre); shadows off on directional lights a brighter one already covers (per culling mask: local, scaled, IVA suns kept; `ShadowRule.KeepByCoverage`), and on lamps (restored on off/scene change) |
 | `src/Ksp/LazyIcons.cs` | Prefix on `PartLoader.CreatePartIcon` during loading returns an `IconPlaceholder`; real icons built at the main menu within 8 ms/frame and all at once on leaving it; fixes `APFinderByIcon` and `AvailablePart._iconRenderers` |
 | `src/Ksp/Diagnostics.cs` | `TextureAuditor` and the diagnostics line |
 | `src/Ksp/MainWindow.cs`, `Style.cs`, `Settings.cs`, `HarmonyBridge.cs`, `Log.cs` | Window (shared dark/orange theme), settings, Harmony by reflection, `[KSPO]` log tag |
@@ -35,6 +35,9 @@ No compile-time reference to Harmony: `HarmonyBridge` finds `0Harmony` among the
 the delta-V cap is off.
 
 ## Rules
+
+- `PartDatabase.cfg` going missing after a mod change is ModuleManager's doing (it deletes it when patches change):
+  never restore it (0.5.0-0.6.1 did; removed).
 
 - Check KSPCommunityFixes' source (`../upstream/KSPCommunityFixes-upstream`) before adding a fix: don't redo or
   fight its patches.

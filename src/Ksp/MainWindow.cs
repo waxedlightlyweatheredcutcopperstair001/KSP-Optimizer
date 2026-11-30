@@ -186,14 +186,14 @@ namespace KSPOptimizer
                 foreach (int n in new[] { 1, 2, 4 })
                     if (GUILayout.Button(n.ToString(C), s.ShadowCascadesCap == n ? Style.On : GUI.skin.button, GUILayout.Width(32))) { s.ShadowCascadesCap = n; s.Save(); }
                 GUILayout.Space(10);
-                if (GUILayout.Button("Sun only", s.SunShadowsOnly ? Style.On : GUI.skin.button, GUILayout.Width(80))) { s.SunShadowsOnly = !s.SunShadowsOnly; s.Save(); if (!s.SunShadowsOnly) ShadowBudget.RestoreLights(); }
+                if (GUILayout.Button("Main suns only", s.SunShadowsOnly ? Style.On : GUI.skin.button, GUILayout.Width(110))) { s.SunShadowsOnly = !s.SunShadowsOnly; s.Save(); if (!s.SunShadowsOnly) ShadowBudget.RestoreLights(); }
                 GUILayout.FlexibleSpace();
                 GUILayout.EndHorizontal();
             }
             Hint(s.ShadowBudget
                 ? string.Format(C, "In flight and at the space centre: shadows reach at most {0:0} km with {1} cascade(s){2}. Others had set: {3}, {4}. Changes how shadows look.",
                     s.ShadowDistanceCap / 1000f, s.ShadowCascadesCap,
-                    s.SunShadowsOnly ? $"; only the brightest sun casts shadows ({ShadowBudget.LightsOff} lights' shadows off)" : "",
+                    s.SunShadowsOnly ? $"; only the main suns cast shadows ({ShadowBudget.Brightest}; {ShadowBudget.LightsOff} other lights' shadows off)" : "",
                     ShadowBudget.ObservedDistance >= 0 ? (ShadowBudget.ObservedDistance / 1000f).ToString("0.#", C) + " km" : "-",
                     ShadowBudget.ObservedCascades >= 0 ? ShadowBudget.ObservedCascades + " cascades" : "-")
                 : "Off: shadows as stock and your mods set them (now " + (QualitySettings.shadowDistance / 1000f).ToString("0.#", C) + " km, " + QualitySettings.shadowCascades + " cascades). Caps their distance and cascades when on.");
@@ -202,8 +202,6 @@ namespace KSPOptimizer
             Hint("Builds part icons at the main menu instead of during loading (~7 s); any left are finished when you leave the main menu. " +
                  "Takes effect from the next launch. " + (LazyIcons.Pending > 0 ? $"Building: {LazyIcons.Pending} left. " : "") + LazyIcons.Status);
 
-            Toggle("Part cache backup", ref s.PartCacheGuard, null);
-            Hint("Keeps a copy of KSP's drag-cube cache (PartDatabase.cfg) and puts it back if it goes missing, saving ~45 s of loading. " + PartDatabaseGuard.Result);
 
             bool reuse = s.ReuseCollisions;
             Toggle("Reuse collisions", ref s.ReuseCollisions, null);

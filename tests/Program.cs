@@ -200,6 +200,18 @@ static class Program
         Check(ShadowRule.CapCascades(4, 3) == 2 && ShadowRule.CapCascades(4, 0) == 4, "only Unity's 1, 2, 4; cap 0 = none");
         Check(ShadowRule.Brightness(1.2f, 1f, 0.9f, 0.8f) > ShadowRule.Brightness(1f, 1f, 1f, 1f), "brightness = intensity x strongest colour channel");
         Check(ShadowRule.Brightness(0f, 1, 1, 1) == 0 && ShadowRule.Brightness(-1f, 1, 1, 1) == 0, "dark lights are 0");
+
+        // The user's scene (0.6.1 census): scaled-space sun (layers 9,10), local SunLight (layers 0, 15...), IVA sun (layer 16):
+        // all three keep shadows; a second star on the local layers and a lamp-like duplicate lose theirs.
+        int scaled = (1 << 9) | (1 << 10), local = 1 | (1 << 15), iva = 1 << 16;
+        var keep = ShadowRule.KeepByCoverage(new[] { 1f, 1f, 0.9f, 0.4f, 0.8f }, new[] { scaled, local, iva, local, scaled });
+        Check(keep.Count == 3 && keep.Contains(0) && keep.Contains(1) && keep.Contains(2), "one sun kept per set of layers (scaled, local, IVA)");
+        Check(!keep.Contains(3) && !keep.Contains(4), "dimmer stars on already-lit layers lose shadows");
+        var brightFirst = ShadowRule.KeepByCoverage(new[] { 0.3f, 1.2f }, new[] { local, local });
+        Check(brightFirst.Count == 1 && brightFirst[0] == 1, "the brighter of two stars on the same layers is kept");
+        Check(ShadowRule.KeepByCoverage(new[] { 0f, 0f }, new[] { local, scaled }).Count == 0, "dark lights are never kept");
+        var partial = ShadowRule.KeepByCoverage(new[] { 1f, 0.5f }, new[] { local, local | scaled });
+        Check(partial.Count == 2, "a light that adds layers nobody else lights is kept");
     }
 
     static int Main()

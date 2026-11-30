@@ -9,53 +9,18 @@ using KSPOptimizer.Core;
 namespace KSPOptimizer
 {
     /// <summary>
-    /// Part cache guard: stock keeps every part's drag cubes in KSP's PartDatabase.cfg; when the file is missing, all
-    /// drag cubes are re-rendered (~45 s here). After a good load a copy goes to PluginData; if the file is missing at
-    /// the next start, the copy is put back before parts are compiled. Stock still checks every entry against the
-    /// part's file timestamps, so a stale copy costs nothing: changed parts are redone, the rest are reused.
+    /// 0.5.0-0.6.1 kept a copy of PartDatabase.cfg and put it back when it was missing. Removed in 0.6.2: the file goes
+    /// missing because ModuleManager deletes it when its patches change, so drag cubes are re-rendered for parts whose
+    /// configs may have changed; restoring it could bring back stale drag cubes. This only deletes the old copy.
     /// </summary>
-    internal static class PartDatabaseGuard
+    internal static class PartCacheCleanup
     {
-        static string Live => Path.Combine(KSPUtil.ApplicationRootPath, "PartDatabase.cfg");
-        static string Backup => Path.Combine(Settings.Folder, "PartDatabase.backup.cfg");
-        public static string Result = "";
-
-        /// <summary>At start-up (before parts are compiled).</summary>
-        public static void RestoreIfMissing()
+        public static void Run()
         {
-            try
-            {
-                if (File.Exists(Live))
-                {
-                    var fi = new FileInfo(Live);
-                    Result = $"PartDatabase.cfg present ({fi.Length / 1024} KB, {fi.LastWriteTime:yyyy-MM-dd HH:mm}).";
-                }
-                else if (File.Exists(Backup))
-                {
-                    File.Copy(Backup, Live);
-                    Result = "PartDatabase.cfg was missing: restored from the backup (drag cubes needn't be redone).";
-                    Log.Warn("Part cache: " + Result);
-                    return;
-                }
-                else Result = "PartDatabase.cfg missing and no backup yet: KSP will rebuild it.";
-                Log.Info("Part cache: " + Result);
-            }
-            catch (Exception e) { Log.Warn("Part cache check failed: " + e.Message); }
-        }
-
-        /// <summary>At the main menu, after a load that finished.</summary>
-        public static void BackUp()
-        {
-            try
-            {
-                if (!File.Exists(Live)) { Log.Warn("Part cache: PartDatabase.cfg missing after loading: no backup made."); return; }
-                var fi = new FileInfo(Live);
-                if (fi.Length < 1024) { Log.Warn($"Part cache: PartDatabase.cfg is only {fi.Length} bytes: not backed up."); return; }
-                Directory.CreateDirectory(Settings.Folder);
-                File.Copy(Live, Backup, true);
-                Log.Info($"Part cache: PartDatabase.cfg ({fi.Length / 1024} KB) backed up.");
-            }
-            catch (Exception e) { Log.Warn("Part cache backup failed: " + e.Message); }
+            string old = Path.Combine(Settings.Folder, "PartDatabase.backup.cfg");
+            if (!File.Exists(old)) return;
+            File.Delete(old);
+            Log.Info("Deleted the old PartDatabase.cfg backup (that feature was removed).");
         }
     }
 
