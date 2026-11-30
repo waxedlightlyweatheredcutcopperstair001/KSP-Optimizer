@@ -116,6 +116,8 @@ namespace KSPOptimizer
             DeepTiming.EndNow();
             DistantThrottle.Clear();
             ShadowBudget.Reset();
+            EnclosedParts.Clear();
+            SmallPartShadows.RestoreAll();
             // Icons must be complete before any scene that shows them.
             Step("deferred icons (finish)", () => LazyIcons.Work(0));
             if (!started || !FrameTimer.Installed) return;
@@ -146,6 +148,7 @@ namespace KSPOptimizer
             }
             DeepTiming.Tick();
             LazyIcons.Work(8);
+            EnclosedParts.Tick();
             float now = Time.realtimeSinceStartup;
             if (now < nextTick) return;
             float dt = nextTick > 0 ? now - (nextTick - 1f) : 1f;
@@ -154,6 +157,7 @@ namespace KSPOptimizer
             Portraits.Tick();
             DistantThrottle.Refresh();
             ShadowBudget.Tick();
+            SmallPartShadows.Tick();
             Diagnostics.WatchPixelLights(HighLogic.LoadedScene.ToString());
             DistantSkippedPerSecond = (DistantThrottle.Skipped - distantSkipped) / Math.Max(dt, 0.1f);
             distantSkipped = DistantThrottle.Skipped;

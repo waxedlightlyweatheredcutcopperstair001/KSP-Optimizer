@@ -73,6 +73,28 @@ namespace KSPOptimizer.Core
             => intensity <= 0 ? 0 : intensity * System.Math.Max(r, System.Math.Max(g, b));
     }
 
+    /// <summary>Rules for hiding parts inside closed bays and for small parts' shadows (positions in metres, any frame).</summary>
+    public static class PartCullRule
+    {
+        /// <summary>A box (min/max corners) grown by a tolerance on every side.</summary>
+        public static void Grow(ref double minX, ref double minY, ref double minZ, ref double maxX, ref double maxY, ref double maxZ, double by)
+        {
+            minX -= by; minY -= by; minZ -= by; maxX += by; maxY += by; maxZ += by;
+        }
+
+        public static bool Inside(double x, double y, double z, double minX, double minY, double minZ, double maxX, double maxY, double maxZ)
+            => x >= minX && x <= maxX && y >= minY && y <= maxY && z >= minZ && z <= maxZ;
+
+        /// <summary>Tolerance for "inside the bay": 2% of the bay's largest side, at least 5 cm.</summary>
+        public static double Tolerance(double largestSide) => Math.Max(0.05, 0.02 * largestSide);
+
+        /// <summary>Camera margin: the camera must be this far outside the bay's box (1 m, or 10% of its largest side).</summary>
+        public static double CameraMargin(double largestSide) => Math.Max(1.0, 0.1 * largestSide);
+
+        /// <summary>A part is "small" when its largest side is under the threshold (threshold 0 = off).</summary>
+        public static bool IsSmall(double largestSide, double threshold) => threshold > 0 && largestSide > 0 && largestSide < threshold;
+    }
+
     /// <summary>One timed thing during loading (an add-on, a part, a module type, part icons).</summary>
     public sealed class LoadRow
     {

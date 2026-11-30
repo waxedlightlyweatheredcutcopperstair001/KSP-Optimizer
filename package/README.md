@@ -1,4 +1,4 @@
-# KSP Optimizer 0.7.0
+# KSP Optimizer 0.8.0
 
 A frame-time readout and a few low-risk performance fixes for KSP 1.12.5. It's built to sit next to
 KSPCommunityFixes (which already fixes most of the well-known stock problems) without redoing or fighting it, and
@@ -27,6 +27,11 @@ without it.
     shadows only on the main sun for each part of the scene (your surroundings, the distant planets, the IVA):
     other stars' and lamps' shadows off. Applied just before each camera
     renders, because stock, Scatterer and Kopernicus set these themselves.
+  - *Enclosed parts* (on by default): parts entirely inside a closed cargo bay, service bay or fairing aren't drawn
+    (nor their shadows) while the camera is outside it. "Entirely" is checked against the bay's own meshes, so a part
+    sticking out of the doors stays visible; the moment the doors start to open, everything is drawn again.
+  - *Small part shadows off* (off by default; changes the look a little): parts smaller than a size you set (default
+    0.75 m) cast no shadows, which saves a draw per renderer per shadow cascade.
   - *Deferred icons* (on by default): part icons are built at the main menu instead of during loading (~7 s);
     whatever is left is finished when you leave the main menu, before any icon is shown. Parts with icon-only
     geometry, and parts using a mod whose code reads or changes part icons (found by scanning the mods' code at

@@ -214,6 +214,19 @@ static class Program
         Check(partial.Count == 2, "a light that adds layers nobody else lights is kept");
     }
 
+    static void CullTests()
+    {
+        Check(PartCullRule.Inside(0, 0, 0, -1, -1, -1, 1, 1, 1) && PartCullRule.Inside(1, 1, 1, -1, -1, -1, 1, 1, 1), "inside, edges included");
+        Check(!PartCullRule.Inside(1.01, 0, 0, -1, -1, -1, 1, 1, 1), "a corner sticking out by 1 cm is outside");
+        double a = -1, b = -2, c = -3, d = 1, e = 2, f = 3;
+        PartCullRule.Grow(ref a, ref b, ref c, ref d, ref e, ref f, 0.5);
+        Check(a == -1.5 && b == -2.5 && c == -3.5 && d == 1.5 && e == 2.5 && f == 3.5, "box grown on every side");
+        Check(PartCullRule.Tolerance(1) == 0.05 && PartCullRule.Tolerance(10) == 0.2, "tolerance: 2% of the bay, at least 5 cm");
+        Check(PartCullRule.CameraMargin(4) == 1 && PartCullRule.CameraMargin(30) == 3, "camera margin: 1 m or 10% of the bay");
+        Check(PartCullRule.IsSmall(0.5, 0.75) && !PartCullRule.IsSmall(0.75, 0.75) && !PartCullRule.IsSmall(2, 0.75), "small = under the threshold");
+        Check(!PartCullRule.IsSmall(0.5, 0) && !PartCullRule.IsSmall(0, 0.75), "threshold 0 = off; no mesh = not small");
+    }
+
     static int Main()
     {
         FrameStatsTests();
@@ -224,6 +237,7 @@ static class Program
         DeepReportTests();
         Phase2Tests();
         ShadowTests();
+        CullTests();
         Console.WriteLine($"{passed} passed, {failed} failed");
         return failed == 0 ? 0 : 1;
     }

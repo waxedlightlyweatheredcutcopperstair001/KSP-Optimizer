@@ -200,6 +200,23 @@ namespace KSPOptimizer
 
             if (HarmonyBridge.Present) PortedSection();
 
+            bool enclosed = s.HideEnclosed;
+            Toggle("Enclosed parts", ref s.HideEnclosed, null);
+            if (enclosed && !s.HideEnclosed) EnclosedParts.ShowAll();
+            Hint("Parts entirely inside a closed cargo bay, service bay or fairing aren't drawn while the camera is outside it." +
+                 (HighLogic.LoadedSceneIsFlight ? $" Hidden now: {EnclosedParts.Hidden}." : ""));
+
+            bool small = s.SmallPartShadows;
+            Toggle("Small part shadows off", ref s.SmallPartShadows, () =>
+            {
+                float v = Mathf.Round(GUILayout.HorizontalSlider(s.SmallPartSize, 0.25f, 2f, GUILayout.Width(120)) * 20f) / 20f;
+                if (Math.Abs(v - s.SmallPartSize) > 0.001f) { s.SmallPartSize = v; s.Save(); }
+                GUILayout.Label("< " + s.SmallPartSize.ToString("0.##", C) + " m", Style.Small, GUILayout.Width(60));
+            });
+            if (small && !s.SmallPartShadows) SmallPartShadows.RestoreAll();
+            Hint("Parts smaller than this (struts, lights, small antennas, RCS) cast no shadows: fewer draws per shadow cascade. Changes the look a little." +
+                 (s.SmallPartShadows && HighLogic.LoadedSceneIsFlight ? $" Parts now: {SmallPartShadows.Parts}." : ""));
+
             Toggle("Deferred icons", ref s.LazyIcons, null);
             Hint("Builds part icons at the main menu instead of during loading (~7 s); any left are finished when you leave the main menu. " +
                  "Takes effect from the next launch. " + (LazyIcons.Pending > 0 ? $"Building: {LazyIcons.Pending} left. " : "") + LazyIcons.Status);

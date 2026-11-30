@@ -30,6 +30,9 @@ namespace KSPOptimizer
         public bool HdSaveRetry = true;
         public bool HdHighlightIdle = true;
         public bool HdThermalCadence = false;
+        public bool HideEnclosed = true;        // parts inside closed bays/fairings not drawn while the camera is outside
+        public bool SmallPartShadows;           // small parts cast no shadows (changes the look: off by default)
+        public float SmallPartSize = 0.75f;     // m, largest side
         public bool SunShadowsOnly = true;      // within the budget: only the main sun per set of layers casts shadows
         public Vector2 WindowPos = new Vector2(-1, -1);
 
@@ -64,6 +67,9 @@ namespace KSPOptimizer
                 s.ShadowDistanceCap = (float)Num(n, "shadowDistanceCap", s.ShadowDistanceCap, 500, 100000);
                 s.ShadowCascadesCap = (int)Num(n, "shadowCascadesCap", s.ShadowCascadesCap, 1, 4);
                 s.SunShadowsOnly = Bool(n, "sunShadowsOnly", s.SunShadowsOnly);
+                s.HideEnclosed = Bool(n, "hideEnclosed", s.HideEnclosed);
+                s.SmallPartShadows = Bool(n, "smallPartShadows", s.SmallPartShadows);
+                s.SmallPartSize = (float)Num(n, "smallPartSize", s.SmallPartSize, 0.1, 5);
                 s.HdDelegateCache = Bool(n, "hdDelegateCache", s.HdDelegateCache);
                 s.HdLoadingBoost = Bool(n, "hdLoadingBoost", s.HdLoadingBoost);
                 s.HdCrashFixes = Bool(n, "hdCrashFixes", s.HdCrashFixes);
@@ -97,6 +103,9 @@ namespace KSPOptimizer
                 n.AddValue("shadowDistanceCap", F(ShadowDistanceCap));
                 n.AddValue("shadowCascadesCap", ShadowCascadesCap);
                 n.AddValue("sunShadowsOnly", SunShadowsOnly);
+                n.AddValue("hideEnclosed", HideEnclosed);
+                n.AddValue("smallPartShadows", SmallPartShadows);
+                n.AddValue("smallPartSize", F(SmallPartSize));
                 n.AddValue("hdDelegateCache", HdDelegateCache);
                 n.AddValue("hdLoadingBoost", HdLoadingBoost);
                 n.AddValue("hdCrashFixes", HdCrashFixes);
@@ -119,6 +128,7 @@ namespace KSPOptimizer
             $"delta-V cap {(DeltaVCap ? F(DeltaVInterval) + " s" : "off")}, heap headroom {HeapHeadroomMb} MB, " +
             $"reuse collisions {On(ReuseCollisions)}, distant objects {(DistantThrottle ? "every " + DistantEvery : "off")}, " +
             $"load timing {On(LoadTiming)}, deferred icons {On(LazyIcons)}, " +
+            $"enclosed parts {On(HideEnclosed)}, small part shadows {(SmallPartShadows ? "< " + F(SmallPartSize) + " m" : "on")}, " +
             $"shadow budget {(ShadowBudget ? $"{F(ShadowDistanceCap)} m/{ShadowCascadesCap} cascades{(SunShadowsOnly ? "/main suns only" : "")}" : "off")}";
 
         static string On(bool b) => b ? "on" : "off";

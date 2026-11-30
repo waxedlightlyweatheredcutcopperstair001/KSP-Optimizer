@@ -1,5 +1,12 @@
 # KSP Optimizer changelog
 
+## 0.8.0
+
+- Enclosed parts (on by default): parts entirely inside a closed cargo bay, service bay or fairing aren't drawn while
+  the camera is outside it (no main or shadow draws). Checked against the bay's own meshes, so parts sticking out
+  stay visible; drawn again as soon as the doors move. Not in IVA.
+- Small part shadows off (off by default): parts under a chosen size (0.75 m) cast no shadows.
+
 ## 0.7.0
 
 Ported from Hyperdrive 1.0.1 (Warnix, MIT), each with its own switch in a "From Hyperdrive" section:
