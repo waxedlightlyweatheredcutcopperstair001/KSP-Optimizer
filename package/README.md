@@ -1,4 +1,4 @@
-# KSP Optimizer 0.6.2
+# KSP Optimizer 0.7.0
 
 A frame-time readout and a few low-risk performance fixes for KSP 1.12.5. It's built to sit next to
 KSPCommunityFixes (which already fixes most of the well-known stock problems) without redoing or fighting it, and
@@ -34,6 +34,12 @@ without it.
   - *Reuse collisions* (off by default, experimental): Unity reuses one collision object instead of allocating one
     per contact per physics step. A mod that keeps collision data after the event could misbehave.
   - *Frame timer*: the readout itself (about 25 timer reads per frame).
+- **From Hyperdrive** (ported from Warnix's Hyperdrive, MIT; the parts KSPCommunityFixes already covers left out):
+  part event lookups cached (loading and vessel loads), loading boost (background loading priority and no vsync
+  while KSP loads), crash freezes (resource sets rebuilt once per crash, not once per broken-off piece), two stock
+  error floods stopped, save retry (writes blocked by an antivirus tried again), idle highlighting (the part-highlight
+  passes skipped when nothing is highlighted), and, off by default, a calm heat cadence (heat every 3rd physics step
+  when nothing is heating up). Don't run Hyperdrive itself as well.
 - **Textures**: an audit of every texture KSP loaded, with its estimated memory, flagging large ones that are
   uncompressed or have no mipmaps. Full list: `PluginData/TextureReport.txt`. Read only: it changes no files.
 

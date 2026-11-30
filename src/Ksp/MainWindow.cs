@@ -198,6 +198,8 @@ namespace KSPOptimizer
                     ShadowBudget.ObservedCascades >= 0 ? ShadowBudget.ObservedCascades + " cascades" : "-")
                 : "Off: shadows as stock and your mods set them (now " + (QualitySettings.shadowDistance / 1000f).ToString("0.#", C) + " km, " + QualitySettings.shadowCascades + " cascades). Caps their distance and cascades when on.");
 
+            if (HarmonyBridge.Present) PortedSection();
+
             Toggle("Deferred icons", ref s.LazyIcons, null);
             Hint("Builds part icons at the main menu instead of during loading (~7 s); any left are finished when you leave the main menu. " +
                  "Takes effect from the next launch. " + (LazyIcons.Pending > 0 ? $"Building: {LazyIcons.Pending} left. " : "") + LazyIcons.Status);
@@ -211,6 +213,28 @@ namespace KSPOptimizer
             bool timer = s.FrameTimer;
             Toggle("Frame timer", ref s.FrameTimer, null);
             if (timer != s.FrameTimer) { if (s.FrameTimer) FrameTimer.Install(); else FrameTimer.Uninstall(); }
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        void PortedSection()
+        {
+            GUILayout.Label("From Hyperdrive", Style.Header);
+            foreach (var f in Ported.HyperdriveFeatures.All)
+            {
+                GUILayout.BeginHorizontal();
+                GUILayout.Label(f.Label, GUILayout.Width(LabelW));
+                bool on = f.Setting;
+                if (GUILayout.Button(on ? "On" : "Off", on ? Style.On : GUI.skin.button, GUILayout.Width(48)))
+                {
+                    f.Setting = !on;
+                    Settings.Current.Save();
+                    if (f.Live) { if (f.Setting) f.Enable(); else f.Disable(); }
+                }
+                GUILayout.Label(f.Live || f.Setting == f.Active ? f.State : "from next launch", Style.Small);
+                GUILayout.FlexibleSpace();
+                GUILayout.EndHorizontal();
+                Hint(f.Hint);
+            }
         }
 
         void Toggle(string label, ref bool value, System.Action extra)

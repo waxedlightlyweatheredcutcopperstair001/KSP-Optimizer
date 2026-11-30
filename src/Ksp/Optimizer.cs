@@ -48,6 +48,8 @@ namespace KSPOptimizer
             // Loading-time work has to start here, before parts are compiled.
             Diagnostics.WatchPixelLights("start-up");
             Step("old part cache backup", PartCacheCleanup.Run);
+            HarmonyBridge.Init();
+            if (HarmonyBridge.Present) Step("Hyperdrive features", EnablePorted);
             Step("deferred icons", LazyIcons.Install);
             Step("load timing", LoadTiming.Start);
             GameEvents.onLevelWasLoadedGUIReady.Add(OnSceneReady);
@@ -70,6 +72,7 @@ namespace KSPOptimizer
         void OnSceneReady(GameScenes scene)
         {
             if (scene == GameScenes.MAINMENU) StartUp();
+            if (HarmonyBridge.Present) Step("Hyperdrive features (scene)", () => PortedSceneReady(scene));
             Diagnostics.WatchPixelLights(scene.ToString());
             // The summary covers the scene from when it's ready, not the load before it.
             FrameTimer.Stats.ResetScene();
@@ -92,6 +95,13 @@ namespace KSPOptimizer
             Step("texture audit", TextureAuditor.Run);
             Log.Info($"Started (development player: isDebugBuild {Debug.isDebugBuild}, Profiler.supported {UnityEngine.Profiling.Profiler.supported}).");
         }
+
+        // Kept out of line: these touch HarmonyLib types, which can't load without HarmonyKSP.
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static void EnablePorted() => Ported.HyperdriveFeatures.EnableAll();
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static void PortedSceneReady(GameScenes scene) => Ported.HyperdriveFeatures.SceneReady(scene);
 
         /// <summary>One start-up step; a failure is logged and the others still run.</summary>
         static void Step(string what, Action a)

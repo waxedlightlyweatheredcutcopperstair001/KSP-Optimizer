@@ -1,5 +1,19 @@
 # KSP Optimizer changelog
 
+## 0.7.0
+
+Ported from Hyperdrive 1.0.1 (Warnix, MIT), each with its own switch in a "From Hyperdrive" section:
+- Part event lookups: part and module event/action delegates bound once per type (loading and every vessel load).
+- Loading boost: High background loading priority, larger texture upload slices and no vsync or frame cap while KSP
+  loads; restored at the main menu.
+- Crash freezes: when parts break off, the vessel's resource sets are rebuilt once at the end, as when staging.
+- Stock error fixes: engine sound fades after an engine exploded; KSC buildings under the mouse.
+- Save retry: config writes blocked for a moment by another program are tried again.
+- Idle highlighting: the part-highlight blur and composite skipped on frames with nothing highlighted.
+- Calm heat cadence (off by default, experimental): heat integrated every 3rd physics step for calm vessels.
+Not ported: what KSPCommunityFixes already does (its loader, aero and force shortcuts, localizer, leaks, editor list),
+and Hyperdrive's background JIT compilation (it can crash the game on some mods).
+
 ## 0.6.2
 
 - Fixed the shadow budget's "sun only" keeping shadows on the scaled-space sun (which lights only distant planets)

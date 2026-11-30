@@ -44,6 +44,7 @@ def main():
     out.mkdir(exist_ok=True)
     refs = [managed / f'{n}.dll' for n in ['mscorlib', 'System', 'System.Core', 'Assembly-CSharp', 'Assembly-CSharp-firstpass']]
     refs += sorted(managed.glob('UnityEngine*.dll'))
+    refs.append(ROOT / 'lib' / '0Harmony.dll')   # compile-time only; HarmonyKSP provides it in game
     args = ['/nostdlib+', '/nologo', '/langversion:9.0', '/target:library', '/optimize+',
             '/deterministic+', '/warnaserror-', '/nowarn:1591', f'/out:{out / (NAME + ".dll")}']
     args += [f'/reference:{r}' for r in refs]

@@ -16,6 +16,7 @@ items were dropped): `../Performance Findings.md` next to this repository.
 | `src/Ksp/RenderCensus.cs` | Visible renderers by mod, cameras, lights, and an IL scan for `QualitySettings` setters |
 | `src/Ksp/ShadowBudget.cs` | Opt-in caps on `QualitySettings.shadowDistance`/`shadowCascades` in `Camera.onPreCull` (flight, space centre); shadows off on directional lights a brighter one already covers (per culling mask: local, scaled, IVA suns kept; `ShadowRule.KeepByCoverage`), and on lamps (restored on off/scene change) |
 | `src/Ksp/LazyIcons.cs` | Prefix on `PartLoader.CreatePartIcon` during loading returns an `IconPlaceholder`; real icons built at the main menu within 8 ms/frame and all at once on leaving it; fixes `APFinderByIcon` and `AvailablePart._iconRenderers` |
+| `src/Ksp/Ported/Hyperdrive.cs` | Features ported from Hyperdrive (MIT, notice in LICENSE), compiled against `lib/0Harmony.dll` (reference only); each with its own Harmony ID `KSPOptimizer.<Name>`. Only reached through `NoInlining` methods guarded by `HarmonyBridge.Present` |
 | `src/Ksp/Diagnostics.cs` | `TextureAuditor` and the diagnostics line |
 | `src/Ksp/MainWindow.cs`, `Style.cs`, `Settings.cs`, `HarmonyBridge.cs`, `Log.cs` | Window (shared dark/orange theme), settings, Harmony by reflection, `[KSPO]` log tag |
 | `tests/` | Console tests for `src/Core` |
@@ -31,8 +32,8 @@ items were dropped): `../Performance Findings.md` next to this repository.
   `python3 tools/package.py`.
 - Windows: `py tools\make.py --deploy` (plugin, tests, package, install; KSP must be closed; keeps `PluginData`).
 
-No compile-time reference to Harmony: `HarmonyBridge` finds `0Harmony` among the loaded assemblies. Without it only
-the delta-V cap is off.
+The older features bind Harmony by reflection (`HarmonyBridge`); the Hyperdrive ports compile against `lib/0Harmony.dll`
+(2.2.1, as HarmonyKSP; not packaged). Without HarmonyKSP every Harmony-based feature is off and the rest works.
 
 ## Rules
 

@@ -22,6 +22,14 @@ namespace KSPOptimizer
         public bool ShadowBudget;               // cap shadows in flight/space centre (changes the look: off by default)
         public float ShadowDistanceCap = 10000; // m
         public int ShadowCascadesCap = 2;       // 1, 2 or 4
+        // Ported from Hyperdrive (see src/Ksp/Ported/Hyperdrive.cs); the thermal cadence changes behaviour: off by default.
+        public bool HdDelegateCache = true;
+        public bool HdLoadingBoost = true;
+        public bool HdCrashFixes = true;
+        public bool HdStockFixes = true;
+        public bool HdSaveRetry = true;
+        public bool HdHighlightIdle = true;
+        public bool HdThermalCadence = false;
         public bool SunShadowsOnly = true;      // within the budget: only the main sun per set of layers casts shadows
         public Vector2 WindowPos = new Vector2(-1, -1);
 
@@ -56,6 +64,13 @@ namespace KSPOptimizer
                 s.ShadowDistanceCap = (float)Num(n, "shadowDistanceCap", s.ShadowDistanceCap, 500, 100000);
                 s.ShadowCascadesCap = (int)Num(n, "shadowCascadesCap", s.ShadowCascadesCap, 1, 4);
                 s.SunShadowsOnly = Bool(n, "sunShadowsOnly", s.SunShadowsOnly);
+                s.HdDelegateCache = Bool(n, "hdDelegateCache", s.HdDelegateCache);
+                s.HdLoadingBoost = Bool(n, "hdLoadingBoost", s.HdLoadingBoost);
+                s.HdCrashFixes = Bool(n, "hdCrashFixes", s.HdCrashFixes);
+                s.HdStockFixes = Bool(n, "hdStockFixes", s.HdStockFixes);
+                s.HdSaveRetry = Bool(n, "hdSaveRetry", s.HdSaveRetry);
+                s.HdHighlightIdle = Bool(n, "hdHighlightIdle", s.HdHighlightIdle);
+                s.HdThermalCadence = Bool(n, "hdThermalCadence", s.HdThermalCadence);
                 s.WindowPos = new Vector2((float)Num(n, "windowX", -1, -1, 100000), (float)Num(n, "windowY", -1, -1, 100000));
             }
             catch (Exception e) { Log.Warn("Couldn't read settings (" + e.Message + "): using defaults."); }
@@ -82,6 +97,13 @@ namespace KSPOptimizer
                 n.AddValue("shadowDistanceCap", F(ShadowDistanceCap));
                 n.AddValue("shadowCascadesCap", ShadowCascadesCap);
                 n.AddValue("sunShadowsOnly", SunShadowsOnly);
+                n.AddValue("hdDelegateCache", HdDelegateCache);
+                n.AddValue("hdLoadingBoost", HdLoadingBoost);
+                n.AddValue("hdCrashFixes", HdCrashFixes);
+                n.AddValue("hdStockFixes", HdStockFixes);
+                n.AddValue("hdSaveRetry", HdSaveRetry);
+                n.AddValue("hdHighlightIdle", HdHighlightIdle);
+                n.AddValue("hdThermalCadence", HdThermalCadence);
                 n.AddValue("windowX", F(WindowPos.x));
                 n.AddValue("windowY", F(WindowPos.y));
                 var root = new ConfigNode();
