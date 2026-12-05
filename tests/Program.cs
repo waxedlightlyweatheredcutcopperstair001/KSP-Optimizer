@@ -227,6 +227,56 @@ static class Program
         Check(!PartCullRule.IsSmall(0.5, 0) && !PartCullRule.IsSmall(0, 0.75), "threshold 0 = off; no mesh = not small");
     }
 
+    static V3 V(double x, double y, double z) => new V3(x, y, z);
+
+    // A square (two triangles) in the plane z = h, facing +z (or -z when flipped), from (x0,y0) to (x1,y1).
+    static double[] Square(double x0, double y0, double x1, double y1, double h, bool flip = false)
+    {
+        var t = new List<double>();
+        void Tri(V3 a, V3 b, V3 c) { foreach (var p in flip ? new[] { a, c, b } : new[] { a, b, c }) { t.Add(p.X); t.Add(p.Y); t.Add(p.Z); } }
+        Tri(V(x0, y0, h), V(x1, y0, h), V(x1, y1, h));
+        Tri(V(x0, y0, h), V(x1, y1, h), V(x0, y1, h));
+        return t.ToArray();
+    }
+
+    // A grid of small squares (many triangles, to exercise the grid search).
+    static double[] Tiles(int n, double size, double h)
+    {
+        var t = new List<double>();
+        for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) t.AddRange(Square(i * size, j * size, (i + 1) * size, (j + 1) * size, h));
+        return t.ToArray();
+    }
+
+    static void ZFightTests()
+    {
+        Check(ZFight.Fight(V(0, 0, 0), V(1, 0, 0), V(0, 1, 0), V(0.2, 0.2, 0.0005), V(1.2, 0.2, 0.0005), V(0.2, 1.2, 0.0005)), "coplanar, same facing, overlapping: fight");
+        Check(!ZFight.Fight(V(0, 0, 0), V(1, 0, 0), V(0, 1, 0), V(0.2, 0.2, 0.002), V(1.2, 0.2, 0.002), V(0.2, 1.2, 0.002)), "2 mm apart: no fight");
+        Check(!ZFight.Fight(V(0, 0, 0), V(1, 0, 0), V(0, 1, 0), V(0.2, 0.2, 0), V(0.2, 1.2, 0), V(1.2, 0.2, 0)), "facing opposite ways: no fight");
+        Check(!ZFight.Fight(V(0, 0, 0), V(1, 0, 0), V(0, 1, 0), V(1, 0, 0), V(2, 0, 0), V(1, 1, 0)), "touching at a corner: no fight");
+        Check(!ZFight.Fight(V(0, 0, 0), V(1, 0, 0), V(0, 1, 0), V(1, 0, 0), V(0, 1, 0), V(1, 1, 0)), "sharing an edge: no fight");
+        Check(!ZFight.Fight(V(0, 0, 0), V(1, 0, 0), V(0, 1, 0), V(0, 0, 0), V(1, 0, 0.09), V(0, 1, 0)), "tilted 5 degrees: no fight");
+        Check(!ZFight.Fight(V(0, 0, 0), V(1, 0, 0), V(0, 1, 0), V(3, 3, 0), V(4, 3, 0), V(3, 4, 0)), "same plane, apart: no fight");
+        Check(!ZFight.Fight(V(0, 0, 0), V(0, 0, 0), V(0, 1, 0), V(0, 0, 0), V(1, 0, 0), V(0, 1, 0)), "degenerate triangle: no fight");
+
+        var box = new[] { -1.0, -1, -1, 5, 5, 1 };
+        Check(ZFight.AnyFight(Square(0, 0, 1, 1, 0), Square(0.5, 0.5, 1.5, 1.5, 0.0004), box), "overlapping squares fight (brute force)");
+        Check(!ZFight.AnyFight(Square(0, 0, 1, 1, 0), Square(1, 0, 2, 1, 0), box), "squares side by side don't");
+        Check(!ZFight.AnyFight(Square(0, 0, 1, 1, 0), Square(0.5, 0.5, 1.5, 1.5, 0, flip: true), box), "back to back don't");
+        var a = Tiles(40, 0.05, 0); var b = Tiles(40, 0.05, 0.0003);
+        Check(a.Length / 9 * (b.Length / 9) > 20000 && ZFight.AnyFight(a, b, new[] { 0.0, 0, -0.01, 2, 2, 0.01 }), "many triangles: found through the grid");
+        Check(!ZFight.AnyFight(a, Tiles(40, 0.05, 0.01), new[] { 0.0, 0, -0.02, 2, 2, 0.02 }), "many triangles 1 cm apart: none");
+        Check(!ZFight.AnyFight(Square(0, 0, 1, 1, 0), Square(0, 0, 1, 1, 0), new[] { 3.0, 3, 3, 4, 4, 4 }), "outside the overlap box: not looked at");
+
+        Check(ZOrder.Key(1, 5) < ZOrder.Key(2, 0) && ZOrder.Key(2, 3) < ZOrder.Key(2, 4), "closer to the root first, then placed earlier");
+        // Root(0) - A(1) fight; A(1) - B(2) fight; root - B fight: B behind both, A behind root.
+        var lv = ZOrder.Levels(new[] { ZOrder.Key(0, 0), ZOrder.Key(1, 1), ZOrder.Key(2, 2), ZOrder.Key(1, 3) },
+                               new List<int[]> { new[] { 0, 1 }, new[] { 1, 2 }, new[] { 0, 2 } });
+        Check(lv[0] == 0 && lv[1] == 1 && lv[2] == 2 && lv[3] == 0, "levels: loser behind every winner; non-fighting part untouched");
+        Check(ZOrder.Levels(new[] { 5L, 3L }, new List<int[]> { new[] { 0, 1 } })[1] == 0, "an edge against the key order is ignored");
+        Check(ZOrder.Nudge(0, 10, 0.2) == 0 && Near(ZOrder.Nudge(1, 10, 0.2), 0.0002), "level 0 not moved; near: 0.2 mm floor");
+        Check(Near(ZOrder.Nudge(2, 1000, 0.2), 2 * 4 * 1e6 / (0.2 * 16777216.0)), "far: 4 depth steps per level");
+    }
+
     static int Main()
     {
         FrameStatsTests();
@@ -238,6 +288,7 @@ static class Program
         Phase2Tests();
         ShadowTests();
         CullTests();
+        ZFightTests();
         Console.WriteLine($"{passed} passed, {failed} failed");
         return failed == 0 ? 0 : 1;
     }

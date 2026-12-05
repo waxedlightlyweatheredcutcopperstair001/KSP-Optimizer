@@ -1,4 +1,4 @@
-# KSP Optimizer 1.0.0
+# KSP Optimizer 1.1.0
 
 A frame-time readout and a few low-risk performance fixes for KSP 1.12.5. It's built to sit next to
 KSPCommunityFixes (which already fixes most of the well-known stock problems) without redoing or fighting it, and
@@ -29,6 +29,12 @@ without it.
     shadows only on the main sun for each part of the scene (your surroundings, the distant planets, the IVA):
     other stars' and lamps' shadows off. Applied just before each camera
     renders, because stock, Scatterer and Kopernicus set these themselves.
+  - *Z-fighting fix* (on by default; editor and flight): where surfaces of two parts lie in the same plane and
+    flicker, the part closer to the root in the part tree wins, then the one earlier in the craft's part list (placed
+    earlier); the other is drawn a few depth-buffer steps behind (well under a pixel). Found by comparing the parts'
+    meshes after each change, a few milliseconds per frame. Skinned meshes, meshes Unity can't read, and meshes
+    sharing their object with a collider or child objects are left as they are. Flicker within a single part isn't
+    covered.
   - *Enclosed parts* (on by default): parts entirely inside a closed cargo bay, service bay or fairing aren't drawn
     (nor their shadows) while the camera is outside it. "Entirely" is checked against the bay's own meshes, so a part
     sticking out of the doors stays visible; the moment the doors start to open, everything is drawn again. The

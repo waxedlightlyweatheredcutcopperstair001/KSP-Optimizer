@@ -30,6 +30,7 @@ namespace KSPOptimizer
         public bool HdSaveRetry = true;
         public bool HdHighlightIdle = true;
         public bool HdThermalCadence = false;
+        public bool ZFightFix = true;           // fighting surfaces: the part closer to the root (then placed earlier) wins
         public bool HideEnclosed = true;        // parts inside closed bays/fairings not drawn while the camera is outside
         public bool SmallPartShadows;           // small parts cast no shadows (changes the look: off by default)
         public float SmallPartSize = 0.75f;     // m, largest side
@@ -68,6 +69,7 @@ namespace KSPOptimizer
                 s.ShadowCascadesCap = (int)Num(n, "shadowCascadesCap", s.ShadowCascadesCap, 1, 4);
                 s.SunShadowsOnly = Bool(n, "sunShadowsOnly", s.SunShadowsOnly);
                 s.HideEnclosed = Bool(n, "hideEnclosed", s.HideEnclosed);
+                s.ZFightFix = Bool(n, "zFightFix", s.ZFightFix);
                 s.SmallPartShadows = Bool(n, "smallPartShadows", s.SmallPartShadows);
                 s.SmallPartSize = (float)Num(n, "smallPartSize", s.SmallPartSize, 0.1, 5);
                 s.HdDelegateCache = Bool(n, "hdDelegateCache", s.HdDelegateCache);
@@ -104,6 +106,7 @@ namespace KSPOptimizer
                 n.AddValue("shadowCascadesCap", ShadowCascadesCap);
                 n.AddValue("sunShadowsOnly", SunShadowsOnly);
                 n.AddValue("hideEnclosed", HideEnclosed);
+                n.AddValue("zFightFix", ZFightFix);
                 n.AddValue("smallPartShadows", SmallPartShadows);
                 n.AddValue("smallPartSize", F(SmallPartSize));
                 n.AddValue("hdDelegateCache", HdDelegateCache);
@@ -128,7 +131,7 @@ namespace KSPOptimizer
             $"delta-V cap {(DeltaVCap ? F(DeltaVInterval) + " s" : "off")}, heap headroom {HeapHeadroomMb} MB, " +
             $"reuse collisions {On(ReuseCollisions)}, distant objects {(DistantThrottle ? "every " + DistantEvery : "off")}, " +
             $"load timing {On(LoadTiming)}, deferred icons {On(LazyIcons)}, " +
-            $"enclosed parts {On(HideEnclosed)}, small part shadows {(SmallPartShadows ? "< " + F(SmallPartSize) + " m" : "on")}, " +
+            $"z-fighting fix {On(ZFightFix)}, enclosed parts {On(HideEnclosed)}, small part shadows {(SmallPartShadows ? "< " + F(SmallPartSize) + " m" : "on")}, " +
             $"shadow budget {(ShadowBudget ? $"{F(ShadowDistanceCap)} m/{ShadowCascadesCap} cascades{(SunShadowsOnly ? "/main suns only" : "")}" : "off")}";
 
         static string On(bool b) => b ? "on" : "off";

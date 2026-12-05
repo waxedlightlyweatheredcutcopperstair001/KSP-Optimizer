@@ -1,5 +1,11 @@
 # KSP Optimizer changelog
 
+## 1.1.0
+
+- Z-fighting fix (on by default, editor and flight): overlapping same-plane surfaces of two parts no longer flicker.
+  The part closer to the root wins, then the one placed earlier; the other is drawn a sub-pixel distance behind,
+  only while each camera renders.
+
 ## 1.0.0
 
 First full version. Fixes from a code review of everything up to 0.8.0:

@@ -200,6 +200,13 @@ namespace KSPOptimizer
 
             if (HarmonyBridge.Present) PortedSection();
 
+            bool zf = s.ZFightFix;
+            Toggle("Z-fighting fix", ref s.ZFightFix, null);
+            if (!zf && s.ZFightFix) ZFightFix.Request(0f);
+            if (zf && !s.ZFightFix) ZFightFix.Clear();
+            Hint("Where two parts' surfaces overlap in the same plane and flicker, the part closer to the root wins (then the one placed earlier); " +
+                 "the other is drawn a hair behind. " + (HighLogic.LoadedSceneIsFlight || HighLogic.LoadedSceneIsEditor ? ZFightFix.Status : ""));
+
             bool enclosed = s.HideEnclosed;
             Toggle("Enclosed parts", ref s.HideEnclosed, null);
             if (enclosed && !s.HideEnclosed) EnclosedParts.ShowAll();

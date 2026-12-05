@@ -90,6 +90,7 @@ namespace KSPOptimizer
             Step("delta-V cap", DeltaVCap.Install);
             Step("distant objects", DistantThrottle.Install);
             Step("shadow budget", ShadowBudget.Install);
+            Step("z-fighting fix", ZFightFix.Install);
             Step("collision reuse", CollisionReuse.Apply);
             Step("heap headroom", HeapReserve.Apply);
             Step("texture audit", TextureAuditor.Run);
@@ -149,6 +150,7 @@ namespace KSPOptimizer
             DeepTiming.Tick();
             LazyIcons.Work(8);
             EnclosedParts.Tick();
+            ZFightFix.Tick();
             float now = Time.realtimeSinceStartup;
             if (now < nextTick) return;
             float dt = nextTick > 0 ? now - (nextTick - 1f) : 1f;
